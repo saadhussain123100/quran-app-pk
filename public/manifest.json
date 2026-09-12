@@ -1,0 +1,29 @@
+{
+  "name": "القرآن الكريم",
+  "short_name": "القرآن",
+  "description": "Read and Listen Holy Quran Online",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#04100A",
+  "theme_color": "#04100A",
+  "icons": [
+    {
+      "src": "/icon.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
