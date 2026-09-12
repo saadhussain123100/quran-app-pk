@@ -6,6 +6,7 @@ import {
   Play,
   Pause,
   Search,
+  Download,
   BookOpen,
   Grid,
   X,
@@ -2208,8 +2209,17 @@ export default function IslamicDashboard() {
           </div>
 
           <div className="flex items-center shrink-0">
-            <InstallBtn />
-          </div>
+  <button
+    onClick={() => {
+      const APK_URL = "https://github.com/saadhussain123100/quran-app-pk/releases/latest/download/app-debug.apk";
+      window.location.href = APK_URL;
+    }}
+    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs sm:text-sm shadow-lg hover:scale-105 transition-all cursor-pointer"
+  >
+    <Download className="w-4 h-4" />
+    Install App
+  </button>
+</div>
         </div>
 
         <div className="flex items-center gap-2 shrink-0">
