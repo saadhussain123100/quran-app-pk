@@ -88,7 +88,6 @@ import {
   Sparkles as SparklesIcon,
 } from 'lucide-react';
 import axios from 'axios';
-import InstallBtn from '@/components/InstallBtn';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Capacitor } from '@capacitor/core';
 import { Geolocation } from '@capacitor/geolocation';
