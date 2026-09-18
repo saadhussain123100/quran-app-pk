@@ -1,5 +1,31 @@
 {
   "appId": "com.saad.quranapp",
   "appName": "quran-3d-app",
-  "webDir": "out"
+  "webDir": "out",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_icon_config_sample",
+      "iconColor": "#F59E0B",
+      "sound": "azan_beep.mp3"
+    },
+    "SplashScreen": {
+      "launchShowDuration": 2000,
+      "backgroundColor": "#e8f0e4",
+      "androidSplashResourceName": "splash",
+      "androidScaleType": "CENTER_CROP",
+      "showSpinner": false,
+      "splashFullScreen": true,
+      "splashImmersive": true
+    }
+  },
+  "android": {
+    "allowMixedContent": true,
+    "captureInput": true,
+    "webContentsDebuggingEnabled": true,
+    "backgroundColor": "#e8f0e4"
+  },
+  "server": {
+    "androidScheme": "https"
+  }
 }
