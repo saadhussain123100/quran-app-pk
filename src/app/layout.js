@@ -135,10 +135,11 @@ export const metadata = {
   },
   icons: {
     icon: [
-      { url: "/icon.png", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml", sizes: "any" },
+      { url: "/icon.png", sizes: "447x447", type: "image/jpeg" },
       { url: "/favicon.ico", sizes: "32x32" },
     ],
-    shortcut: "/icon.png",
+    shortcut: "/favicon.svg",
     apple: [{ url: "/icon.png", sizes: "180x180", type: "image/png" }],
     other: [
       {
