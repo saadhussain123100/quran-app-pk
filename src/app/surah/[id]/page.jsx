@@ -27,6 +27,9 @@ export default function SurahDetailPage() {
         <Link href="/" className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#d4e8cc] border border-[#b8d4a8] text-xs font-bold hover:bg-[#c5ddb8] transition">
           <ArrowLeft className="w-4 h-4 text-amber-500" /> Back to Home
         </Link>
+        <Link href={`/?surah=${id}`} className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-400 transition ml-2">
+          Open in App Reader (Urdu Translation)
+        </Link>
       </div>
 
       {loading ? (

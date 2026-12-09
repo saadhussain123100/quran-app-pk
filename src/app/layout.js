@@ -37,7 +37,7 @@ export const metadata = {
     template: "%s — قرآن کریم | Al-Quran Kareem",
   },
   description:
-    "Read, Listen, and Explore the Holy Quran with Urdu translation, accurate prayer times, Qibla finder, digital tasbeeh, namaz ka tareeqa, wazu ka tareeqa. Free Islamic app — 100% free, no ads.",
+    "Quran with Urdu translation online — read & listen to all 114 surahs and 30 parahs, Namaz times in Pakistan with prayer alarms, Qibla finder, digital tasbeeh, 99 Names of Allah, Ramadan timetable, Namaz ka tareeqa aur Wazu ka tareeqa. قرآن پاک اردو ترجمے کے ساتھ — 100% free, no ads.",
   applicationName: "Al-Quran Kareem",
   generator: "Next.js",
   keywords: [
@@ -160,7 +160,7 @@ export const metadata = {
     siteName: "Al-Quran Kareem",
     images: [
       {
-        url: "https://quran-app-pk.vercel.app/og-image.png",
+        url: "https://quran-app-pk.vercel.app/icon.png",
         width: 1200,
         height: 630,
         alt: "Al-Quran Kareem - Islamic Quran Portal",
@@ -177,9 +177,7 @@ export const metadata = {
     title: "القرآن الكريم — Islamic Quran Portal",
     description:
       "Read Holy Quran Online with Urdu translation, prayer times, Qibla finder, digital Tasbeeh. Namaz aur Wazu ka Tareeqa bhi seekhein.",
-    images: ["https://quran-app-pk.vercel.app/og-image.png"],
-    creator: "@saadhussain",
-    site: "@quranapp",
+    images: ["https://quran-app-pk.vercel.app/icon.png"],
   },
   manifest: "/manifest.json",
   appleWebApp: {
@@ -248,7 +246,7 @@ export default function RootLayout({ children }) {
       target: {
         "@type": "EntryPoint",
         urlTemplate:
-          "https://quran-app-pk.vercel.app/search?q={search_term_string}",
+          "https://quran-app-pk.vercel.app/?surah={search_term_string}",
       },
       "query-input": "required name=search_term_string",
     },
@@ -294,7 +292,7 @@ export default function RootLayout({ children }) {
     isAccessibleForFree: true,
     browserRequirements: "Requires modern browser with JavaScript enabled",
     softwareVersion: "1.0",
-    screenshot: "https://quran-app-pk.vercel.app/og-image.png",
+    screenshot: "https://quran-app-pk.vercel.app/icon.png",
     featureList: [
       "Read Quran with Urdu Translation",
       "Audio Recitation by Mishary Alafasy",
@@ -326,7 +324,6 @@ export default function RootLayout({ children }) {
       "@type": "Person",
       name: "Saad Hussain",
     },
-    sameAs: ["https://twitter.com/quranapp"],
   };
 
   const jsonLdBreadcrumb = {
@@ -398,7 +395,7 @@ export default function RootLayout({ children }) {
   };
 
   return (
-    <html lang="ur" dir="rtl" suppressHydrationWarning>
+    <html lang="en" dir="ltr" suppressHydrationWarning>
       <head>
         {/* Preconnect for faster API loading */}
         <link rel="preconnect" href="https://api.alquran.cloud" />

@@ -1,11 +1,14 @@
 {
-  "name": "القرآن الكريم",
-  "short_name": "القرآن",
-  "description": "Read and Listen Holy Quran Online",
+  "name": "القرآن الكريم — Quran with Urdu Translation",
+  "short_name": "Al-Quran",
+  "description": "Read and listen to the Holy Quran with Urdu translation, Namaz times Pakistan, Qibla finder, tasbeeh and Ramadan timetable. Free, no ads.",
+  "lang": "ur",
+  "dir": "rtl",
   "start_url": "/",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#04100A",
-  "theme_color": "#04100A",
+  "background_color": "#07130d",
+  "theme_color": "#0e241a",
   "icons": [
     {
       "src": "/icon.png",

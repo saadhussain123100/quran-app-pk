@@ -7,6 +7,7 @@ export default function InstallBtn() {
   const [deferredPrompt, setDeferredPrompt] = useState(null);
   const [isInstalling, setIsInstalling] = useState(false);
   const [isInstalled, setIsInstalled] = useState(false);
+  const [showFallback, setShowFallback] = useState(false);
 
   useEffect(() => {
     // Check if app is already running as installed PWA
@@ -44,10 +45,13 @@ export default function InstallBtn() {
     const promptToUse = deferredPrompt || window.deferredPwaPrompt;
 
     if (!promptToUse) {
-      // Force trigger SW registration if prompt wasn't captured yet
+      // No install prompt available (e.g. iOS Safari / already dismissed):
+      // show manual instructions instead of doing nothing.
       if ('serviceWorker' in navigator) {
-        await navigator.serviceWorker.register('/sw.js');
+        try { await navigator.serviceWorker.register('/sw.js'); } catch (e) {}
       }
+      setShowFallback(true);
+      setTimeout(() => setShowFallback(false), 6000);
       return;
     }
 
@@ -75,6 +79,12 @@ export default function InstallBtn() {
   }
 
   return (
+    <>
+    {showFallback && (
+      <div className="fixed bottom-24 left-1/2 -translate-x-1/2 z-[140] px-5 py-3 rounded-2xl bg-[#1a2e1a] text-white text-xs font-bold shadow-2xl border border-amber-500/40 max-w-[92vw] text-center">
+        Install prompt available nahi hai — browser menu (⋮) se &quot;Add to Home Screen&quot; / &quot;Install App&quot; select karein.
+      </div>
+    )}
     <button
       onClick={handleInstallClick}
       disabled={isInstalling}
@@ -92,5 +102,6 @@ export default function InstallBtn() {
         </>
       )}
     </button>
+    </>
   );
 }

@@ -99,22 +99,22 @@ import { App } from '@capacitor/app';
 ========================================================= */
 
 const CITIES_LIST = [
-  { city: 'Faisalabad', country: 'Pakistan', label: 'فیصل آباد (Faisalabad)' },
-  { city: 'Lahore', country: 'Pakistan', label: 'لاہور (Lahore)' },
-  { city: 'Karachi', country: 'Pakistan', label: 'کراچی (Karachi)' },
-  { city: 'Islamabad', country: 'Pakistan', label: 'اسلام آباد (Islamabad)' },
-  { city: 'Rawalpindi', country: 'Pakistan', label: 'راولپنڈی (Rawalpindi)' },
-  { city: 'Peshawar', country: 'Pakistan', label: 'پشاور (Peshawar)' },
-  { city: 'Quetta', country: 'Pakistan', label: 'کوئٹہ (Quetta)' },
-  { city: 'Multan', country: 'Pakistan', label: 'ملتان (Multan)' },
-  { city: 'Gujranwala', country: 'Pakistan', label: 'گوجرانوالہ (Gujranwala)' },
-  { city: 'Sialkot', country: 'Pakistan', label: 'سیالکوٹ (Sialkot)' },
-  { city: 'Makkah', country: 'Saudi Arabia', label: 'مکہ مکرمہ (Makkah)' },
-  { city: 'Madinah', country: 'Saudi Arabia', label: 'مدینہ منورہ (Madinah)' },
-  { city: 'Riyadh', country: 'Saudi Arabia', label: 'ریاض (Riyadh)' },
-  { city: 'Dubai', country: 'United Arab Emirates', label: 'دبئی (Dubai)' },
-  { city: 'London', country: 'United Kingdom', label: 'لندن (London)' },
-  { city: 'New York', country: 'United States', label: 'نیویارک (New York)' },
+  { city: 'Faisalabad', country: 'Pakistan', label: 'فیصل آباد (Faisalabad)', lat: 31.4504, lng: 73.135 },
+  { city: 'Lahore', country: 'Pakistan', label: 'لاہور (Lahore)', lat: 31.5497, lng: 74.3436 },
+  { city: 'Karachi', country: 'Pakistan', label: 'کراچی (Karachi)', lat: 24.8608, lng: 67.0011 },
+  { city: 'Islamabad', country: 'Pakistan', label: 'اسلام آباد (Islamabad)', lat: 33.7294, lng: 73.0931 },
+  { city: 'Rawalpindi', country: 'Pakistan', label: 'راولپنڈی (Rawalpindi)', lat: 33.5651, lng: 73.0169 },
+  { city: 'Peshawar', country: 'Pakistan', label: 'پشاور (Peshawar)', lat: 34.0151, lng: 71.5249 },
+  { city: 'Quetta', country: 'Pakistan', label: 'کوئٹہ (Quetta)', lat: 30.1798, lng: 66.975 },
+  { city: 'Multan', country: 'Pakistan', label: 'ملتان (Multan)', lat: 30.1575, lng: 71.5249 },
+  { city: 'Gujranwala', country: 'Pakistan', label: 'گوجرانوالہ (Gujranwala)', lat: 32.1877, lng: 74.1945 },
+  { city: 'Sialkot', country: 'Pakistan', label: 'سیالکوٹ (Sialkot)', lat: 32.4945, lng: 74.5229 },
+  { city: 'Makkah', country: 'Saudi Arabia', label: 'مکہ مکرمہ (Makkah)', lat: 21.3891, lng: 39.8579 },
+  { city: 'Madinah', country: 'Saudi Arabia', label: 'مدینہ منورہ (Madinah)', lat: 24.5247, lng: 39.5692 },
+  { city: 'Riyadh', country: 'Saudi Arabia', label: 'ریاض (Riyadh)', lat: 24.7136, lng: 46.6753 },
+  { city: 'Dubai', country: 'United Arab Emirates', label: 'دبئی (Dubai)', lat: 25.2048, lng: 55.2708 },
+  { city: 'London', country: 'United Kingdom', label: 'لندن (London)', lat: 51.5074, lng: -0.1278 },
+  { city: 'New York', country: 'United States', label: 'نیویارک (New York)', lat: 40.7128, lng: -74.006 },
 ];
 
 /* =========================================================
@@ -656,10 +656,58 @@ const bearingToCompassLabel = (bearing) => {
   return dirs[idx];
 };
 
+/* =========================================================
+    SEARCH NORMALIZATION
+    Matches surah number, Arabic name and common
+    transliteration spellings (Fatihah / Al-Faatiha / 36 / الكهف)
+========================================================= */
+const stripArabicDiacritics = (text = '') =>
+  String(text)
+    .normalize('NFD')
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, '')
+    .replace(/ٱ/g, 'ا')
+    .replace(/إ|أ|آ/g, 'ا')
+    .replace(/ة/g, 'ه')
+    .replace(/ى/g, 'ي')
+    .replace(/ـ/g, '');
+
+const normalizeLatinSearch = (text = '') =>
+  String(text)
+    .toLowerCase()
+    .replace(/['’`]/g, '')
+    .replace(/[-_]/g, ' ')
+    .replace(/\baa\b/g, 'a')
+    .replace(/aa/g, 'a')
+    .replace(/ee/g, 'i')
+    .replace(/oo/g, 'u')
+    .replace(/^(al|ar|as|ash|at|az|ad|an)\s+/, '')
+    .replace(/\s+/g, '')
+    .replace(/h$/, ''); // Fatihah -> fatiha
+
+const surahMatchesSearch = (surah, rawTerm) => {
+  const term = String(rawTerm || '').trim();
+  if (!term) return true;
+  // Exact surah number, e.g. "36"
+  if (/^\d+$/.test(term)) return Number(surah.number) === Number(term);
+  // Arabic name, e.g. "الكهف" or "كهف"
+  const arabicTerm = stripArabicDiacritics(term).replace(/^(سورة|سورۃ)\s*/, '').trim();
+  if (/[\u0600-\u06FF]/.test(term)) {
+    const arabicName = stripArabicDiacritics(surah.name || '');
+    return arabicName.includes(arabicTerm) || arabicName.replace(/^سوره\s*/, '').includes(arabicTerm);
+  }
+  // Latin transliteration variants + English meaning
+  const needle = normalizeLatinSearch(term);
+  if (!needle) return true;
+  return (
+    normalizeLatinSearch(surah.englishName || '').includes(needle) ||
+    normalizeLatinSearch(surah.englishNameTranslation || '').includes(needle)
+  );
+};
+
 // ✅ SIDEBAR - Namaz & Wazu REMOVED from here
 const navItems = [
   { id: 'dashboard', label: 'Dashboard', icon: Home },
-  { id: 'ai-assistant', label: 'AI Islamic Assistant', icon: Bot },
+  { id: 'ai-assistant', label: 'Islamic Q&A', icon: Bot },
   { id: 'surahs', label: 'All Surahs', icon: BookMarked },
   { id: 'parahs', label: '30 Parahs', icon: Grid },
   { id: 'makki', label: 'Makki Surahs', icon: Landmark },
@@ -670,6 +718,11 @@ const navItems = [
   { id: 'tasbeeh', label: 'Tasbeeh Counter', icon: RotateCw },
   { id: 'qibla', label: 'Qibla Finder', icon: CompassIcon },
   { id: 'healing', label: 'بیماری سے شفا', icon: Shield },
+  { id: 'bookmarks', label: 'Bookmarks', icon: BookmarkCheck },
+  { id: 'adhkar', label: 'Daily Adhkar', icon: Sun },
+  { id: 'ramadan', label: 'Ramadan', icon: MoonStar },
+  { id: 'progress', label: 'Khatam Tracker', icon: ListChecks },
+  { id: 'zakat', label: 'Zakat Calculator', icon: Gem },
 ];
 
 const BASE_QUESTIONS = [
@@ -760,6 +813,12 @@ const MADANI_SURAH_NUMBERS = [
 
 const SAJDAH_SURAHS = [7, 13, 16, 17, 19, 22, 25, 27, 32, 38, 41, 53, 84, 96];
 
+// Sajdah verse in each surah (14 sajdahs — Hanafi count; some madhahib count 15)
+const SAJDAH_AYAH = {
+  7: 206, 13: 15, 16: 50, 17: 109, 19: 58, 22: 18, 25: 60,
+  27: 26, 32: 15, 38: 24, 41: 38, 53: 62, 84: 21, 96: 19,
+};
+
 const ALLAH_NAMES = [
   { number: 1, arabic: 'الرَّحْمَنُ', transliteration: 'Ar-Rahman', urdu: 'نہایت مہربان' },
   { number: 2, arabic: 'الرَّحِيمُ', transliteration: 'Ar-Raheem', urdu: 'بہت رحم فرمانے والا' },
@@ -777,7 +836,7 @@ const ALLAH_NAMES = [
   { number: 14, arabic: 'الْغَفَّارُ', transliteration: 'Al-Ghaffar', urdu: 'بہت بخشنے والا' },
   { number: 15, arabic: 'الْقَهَّارُ', transliteration: 'Al-Qahhar', urdu: 'سب پر غالب' },
   { number: 16, arabic: 'الْوَهَّابُ', transliteration: 'Al-Wahhab', urdu: 'بہت عطا کرنے والا' },
-  { number: 17, arabic: 'الْرَّزَّاقُ', transliteration: 'Ar-Razzaq', urdu: 'رزق دینے والا' },
+  { number: 17, arabic: 'الرَّزَّاقُ', transliteration: 'Ar-Razzaq', urdu: 'رزق دینے والا' },
   { number: 18, arabic: 'الْفَتَّاحُ', transliteration: 'Al-Fattah', urdu: 'کشادگی دینے والا' },
   { number: 19, arabic: 'الْعَلِيمُ', transliteration: 'Al-Alim', urdu: 'سب کچھ جاننے والا' },
   { number: 20, arabic: 'الْقَابِضُ', transliteration: 'Al-Qabid', urdu: 'تنگی کرنے والا' },
@@ -803,7 +862,7 @@ const ALLAH_NAMES = [
   { number: 40, arabic: 'الْحَسِيبُ', transliteration: 'Al-Hasib', urdu: 'حساب لینے والا' },
   { number: 41, arabic: 'الْجَلِيلُ', transliteration: 'Al-Jalil', urdu: 'بزرگ و جلیل' },
   { number: 42, arabic: 'الْكَرِيمُ', transliteration: 'Al-Karim', urdu: 'بہت کرم والا' },
-  { number: 43, arabic: 'الْرَّقِيبُ', transliteration: 'Ar-Raqib', urdu: 'نگرانی کرنے والا' },
+  { number: 43, arabic: 'الرَّقِيبُ', transliteration: 'Ar-Raqib', urdu: 'نگرانی کرنے والا' },
   { number: 44, arabic: 'الْمُجِيبُ', transliteration: 'Al-Mujib', urdu: 'دعا قبول کرنے والا' },
   { number: 45, arabic: 'الْوَاسِعُ', transliteration: 'Al-Wasi', urdu: 'وسعت والا' },
   { number: 46, arabic: 'الْحَكِيمُ', transliteration: 'Al-Hakim', urdu: 'حکمت والا' },
@@ -816,7 +875,7 @@ const ALLAH_NAMES = [
   { number: 53, arabic: 'الْقَوِيُّ', transliteration: 'Al-Qawiyy', urdu: 'بہت طاقتور' },
   { number: 54, arabic: 'الْمَتِينُ', transliteration: 'Al-Matin', urdu: 'مضبوط' },
   { number: 55, arabic: 'الْوَلِيُّ', transliteration: 'Al-Waliyy', urdu: 'دوست و مددگار' },
-  { number: 56, arabic: 'الْمَحْمِيدُ', transliteration: 'Al-Hamid', urdu: 'قابلِ حمد' },
+  { number: 56, arabic: 'الْحَمِيدُ', transliteration: 'Al-Hamid', urdu: 'قابلِ حمد' },
   { number: 57, arabic: 'الْمُحْصِي', transliteration: 'Al-Muhsi', urdu: 'شمار کرنے والا' },
   { number: 58, arabic: 'الْمُبْدِئُ', transliteration: 'Al-Mubdi', urdu: 'پہلی بار پیدا کرنے والا' },
   { number: 59, arabic: 'الْمُعِيدُ', transliteration: 'Al-Muid', urdu: 'دوبارہ پیدا کرنے والا' },
@@ -858,9 +917,91 @@ const ALLAH_NAMES = [
   { number: 95, arabic: 'الْبَدِيعُ', transliteration: 'Al-Badi', urdu: 'بے مثال پیدا کرنے والا' },
   { number: 96, arabic: 'الْبَاقِي', transliteration: 'Al-Baqi', urdu: 'ہمیشہ باقی رہنے والا' },
   { number: 97, arabic: 'الْوَارِثُ', transliteration: 'Al-Warith', urdu: 'وارث' },
-  { number: 98, arabic: 'الْرَّشِيدُ', transliteration: 'Ar-Rashid', urdu: 'درست راہ دکھانے والا' },
+  { number: 98, arabic: 'الرَّشِيدُ', transliteration: 'Ar-Rashid', urdu: 'درست راہ دکھانے والا' },
   { number: 99, arabic: 'الصَّبُورُ', transliteration: 'As-Sabur', urdu: 'بہت صبر کرنے والا' },
 ];
+
+/* =========================================================
+    RECITERS (cdn.islamic.network editions)
+========================================================= */
+const RECITERS = [
+  { id: 'ar.alafasy', label: 'Mishary Rashid Alafasy' },
+  { id: 'ar.husary', label: 'Mahmoud Khalil Al-Husary' },
+  { id: 'ar.abdulbasitmurattal', label: 'Abdul Basit (Murattal)' },
+];
+
+/* =========================================================
+    DAILY ADHKAR — morning & evening (sourced)
+========================================================= */
+const ADHKAR = {
+  morning: [
+    { arabic: 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ', urdu: 'اے اللہ! تیرے ہی نام سے ہم نے صبح کی اور تیرے ہی نام سے شام کی، تیرے ہی نام سے ہم جیتے اور مرتے ہیں اور تیری ہی طرف اٹھ کر جانا ہے۔', count: 1, source: 'سنن ابی داؤد (5068)' },
+    { arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'ہم نے صبح کی اور ساری بادشاہی اللہ کی ہے، سب تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 1, source: 'صحیح مسلم (2723)' },
+    { arabic: 'سَيِّدُ الِاسْتِغْفَارِ: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', urdu: 'اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، میں اپنی طاقت کے مطابق تیرے عہد اور وعدے پر قائم ہوں، میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں، میں تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا بھی اقرار کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخش سکتا۔', count: 1, source: 'صحیح البخاری (6306)' },
+    { arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', urdu: 'اللہ پاک ہے اور اسی کی تعریف ہے۔ (100 مرتبہ پڑھنے سے گناہ معاف ہوتے ہیں، چاہے سمندر کی جھاگ کے برابر ہوں)', count: 100, source: 'صحیح مسلم (2692)' },
+    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'صحیح مسلم (2691)' },
+    { arabic: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', urdu: 'مجھے اللہ کافی ہے، اس کے سوا کوئی معبود نہیں، اسی پر میں نے بھروسا کیا اور وہ عرشِ عظیم کا رب ہے۔', count: 7, source: 'سنن ابی داؤد (5081)' },
+  ],
+  evening: [
+    { arabic: 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ', urdu: 'اے اللہ! تیرے ہی نام سے ہم نے شام کی اور تیرے ہی نام سے صبح کی، تیرے ہی نام سے ہم جیتے اور مرتے ہیں اور تیری ہی طرف لوٹ کر جانا ہے۔', count: 1, source: 'سنن ابی داؤد (5068)' },
+    { arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'ہم نے شام کی اور ساری بادشاہی اللہ کی ہے، سب تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 1, source: 'صحیح مسلم (2723)' },
+    { arabic: 'سَيِّدُ الِاسْتِغْفَارِ: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', urdu: 'اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، میں اپنی طاقت کے مطابق تیرے عہد اور وعدے پر قائم ہوں، میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں، میں تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا بھی اقرار کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخش سکتا۔', count: 1, source: 'صحیح البخاری (6306)' },
+    { arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', urdu: 'اللہ پاک ہے اور اسی کی تعریف ہے۔', count: 100, source: 'صحیح مسلم (2692)' },
+    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'صحیح مسلم (2691)' },
+    { arabic: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', urdu: 'مجھے اللہ کافی ہے، اس کے سوا کوئی معبود نہیں، اسی پر میں نے بھروسا کیا اور وہ عرشِ عظیم کا رب ہے۔', count: 7, source: 'سنن ابی داؤد (5081)' },
+  ],
+};
+
+/* =========================================================
+    RAMADAN DUAS (sourced)
+========================================================= */
+const RAMADAN_DUAS = [
+  { title: 'افطار کی دعا', arabic: 'ذَهَبَ الظَّمَأُ، وَابْتَلَّتِ الْعُرُوقُ، وَثَبَتَ الْأَجْرُ إِنْ شَاءَ اللَّهُ', urdu: 'پیاس بجھ گئی، رگیں تر ہو گئیں اور ان شاء اللہ اجر ثابت ہو گیا۔', source: 'سنن ابی داؤد (2357)' },
+  { title: 'روزے کی نیت', arabic: '', urdu: 'نیت دل کے ارادے کا نام ہے — سحری کے وقت دل میں یہ ارادہ کر لیں کہ آج اللہ کی رضا کے لیے روزہ رکھ رہا ہوں۔ زبان سے کوئی مخصوص الفاظ حدیث سے ثابت نہیں، اس لیے دل کی نیت کافی ہے۔', source: 'نیت دل سے ہوتی ہے' },
+  { title: 'لیلۃ القدر کی دعا', arabic: 'اللَّهُمَّ إِنَّكَ عَفُوٌّ تُحِبُّ الْعَفْوَ فَاعْفُ عَنِّي', urdu: 'اے اللہ! تو بہت معاف کرنے والا ہے اور معافی کو پسند کرتا ہے، پس مجھے معاف فرما دے۔', source: 'جامع الترمذی (3513)' },
+];
+
+/* =========================================================
+    HIJRI CALENDAR HELPERS (Intl islamic-umalqura)
+========================================================= */
+const hijriFormatter = typeof Intl !== 'undefined'
+  ? new Intl.DateTimeFormat('en-u-ca-islamic-umalqura', { day: 'numeric', month: 'numeric', year: 'numeric' })
+  : null;
+const getHijriParts = (date) => {
+  if (!hijriFormatter) return null;
+  const parts = {};
+  hijriFormatter.formatToParts(date).forEach((part) => { parts[part.type] = part.value; });
+  return { day: Number(parts.day), month: Number(parts.month), year: Number(parts.year) };
+};
+const HIJRI_MONTHS = ['Muharram', 'Safar', 'Rabi al-Awwal', 'Rabi al-Thani', 'Jumada al-Ula', 'Jumada al-Akhirah', 'Rajab', 'Shaban', 'Ramadan', 'Shawwal', 'Dhul-Qadah', 'Dhul-Hijjah'];
+// Days until next 1 Ramadan (0 if today is in Ramadan), computed — never hardcoded
+const daysUntilRamadan = () => {
+  const today = new Date();
+  const h = getHijriParts(today);
+  if (!h) return null;
+  if (h.month === 9) return { inRamadan: true, days: 0, hijri: h };
+  for (let i = 1; i <= 400; i++) {
+    const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i);
+    const hd = getHijriParts(d);
+    if (hd && hd.month === 9 && hd.day === 1) return { inRamadan: false, days: i, startDate: d, hijri: h };
+  }
+  return { inRamadan: false, days: null, hijri: h };
+};
+// Build current Hijri month grid: [{ gregorian: Date, hijriDay }]
+const buildHijriMonth = () => {
+  const today = new Date();
+  const h = getHijriParts(today);
+  if (!h) return { days: [], hijri: null };
+  const first = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (h.day - 1));
+  const days = [];
+  for (let i = 0; i < 31; i++) {
+    const d = new Date(first.getFullYear(), first.getMonth(), first.getDate() + i);
+    const hd = getHijriParts(d);
+    if (!hd || hd.month !== h.month) break;
+    days.push({ gregorian: d, hijriDay: hd.day, isToday: hd.day === h.day });
+  }
+  return { days, hijri: h };
+};
 
 /* =========================================================
     DASHBOARD FEATURES - Namaz & Wazu ONLY SHOW HERE
@@ -869,7 +1010,7 @@ const ALLAH_NAMES = [
 const DASHBOARD_FEATURES = [
   { id: 'namaz', label: 'Namaz Tareeqa', labelUrdu: 'نماز کا طریقہ', icon: PersonStanding, color: 'bg-purple-500/10 border-purple-500/20 text-purple-500' },
   { id: 'wazu', label: 'Wazu Tareeqa', labelUrdu: 'وضو کا طریقہ', icon: Droplets, color: 'bg-cyan-500/10 border-cyan-500/20 text-cyan-500' },
-  { id: 'ai-assistant', label: 'AI Assistant', labelUrdu: 'AI اسسٹنٹ', icon: Bot, color: 'bg-amber-500/10 border-amber-500/20 text-amber-500' },
+  { id: 'ai-assistant', label: 'Islamic Q&A', labelUrdu: 'سوال و جواب', icon: Bot, color: 'bg-amber-500/10 border-amber-500/20 text-amber-500' },
   { id: 'daily-ayat', label: 'Daily Ayat', labelUrdu: 'روزانہ آیت', icon: BookMarked, color: 'bg-amber-500/10 border-amber-500/20 text-amber-500' },
   { id: 'daily-hadith', label: 'Daily Ahadees', labelUrdu: 'روزانہ احادیث', icon: HeartHandshake, color: 'bg-blue-500/10 border-blue-500/20 text-blue-500' },
   { id: 'healing', label: 'Shifa', labelUrdu: 'بیماری سے شفا', icon: Shield, color: 'bg-emerald-500/10 border-emerald-500/20 text-emerald-500' },
@@ -891,6 +1032,8 @@ const AI_TOPICS = {
     'Dil ka sukoon kaise hasil karein',
     'Tawbah aur maafi ke baray mein',
     'Jannat ki tafseel batao',
+    'Islam ke paanch arkan kya hain?',
+    'Wazu ka tareeqa batao',
   ],
   english: [
     'What does Quran say about Rizq (Wealth)?',
@@ -901,6 +1044,8 @@ const AI_TOPICS = {
     'How to find Inner Peace in Islam?',
     'About Forgiveness and Tawbah',
     'Description of Paradise (Jannah)',
+    'What are the five pillars of Islam?',
+    'How to perform Wudu (ablution)?',
   ],
   urdu: [
     'رزق اور روزی کے بارے میں بتائیں',
@@ -911,6 +1056,8 @@ const AI_TOPICS = {
     'دل کا سکون کیسے حاصل کریں',
     'توبہ اور معافی کے بارے میں',
     'جنت کی تفصیل بتائیں',
+    'اسلام کے پانچ ارکان کیا ہیں؟',
+    'وضو کا طریقہ بتائیں',
   ],
 };
 
@@ -1044,6 +1191,24 @@ export default function IslamicDashboard() {
   const [selectedOption, setSelectedOption] = useState(null);
   const [showExplanation, setShowExplanation] = useState(false);
   const [hasCompletedTodayQuiz, setHasCompletedTodayQuiz] = useState(false);
+  const [quizScore, setQuizScore] = useState(0);
+  const [quizFinished, setQuizFinished] = useState(false);
+  const [toast, setToast] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
+  const [pendingAyah, setPendingAyah] = useState(null); // { surah, ayah } to scroll to in reader
+  const [nowTick, setNowTick] = useState(() => new Date());
+  const [qiblaCity, setQiblaCity] = useState(null);
+  const [reciter, setReciter] = useState('ar.alafasy');
+  const [repeatAyah, setRepeatAyah] = useState(false);
+  const [jumpAyahInput, setJumpAyahInput] = useState('');
+  const [adhkarTab, setAdhkarTab] = useState('morning');
+  const [adhkarCounts, setAdhkarCounts] = useState({});
+  const [completedParahs, setCompletedParahs] = useState([]);
+  const [fastingDays, setFastingDays] = useState({}); // { [hijriYear]: { [day]: 'fasted'|'missed' } }
+  const [taraweeh, setTaraweeh] = useState({ date: '', rakah: 0, target: 20, checklist: {} });
+  const [ramadanTimetable, setRamadanTimetable] = useState(null);
+  const [ramadanLoading, setRamadanLoading] = useState(false);
+  const [zakatInputs, setZakatInputs] = useState({ cash: '', goldGrams: '', goldPrice: '', silverGrams: '', silverPrice: '', business: '', debts: '' });
 
   const [dailyStreak, setDailyStreak] = useState(1);
   const [activeMood, setActiveMood] = useState(MOOD_VERSES[0]);
@@ -1066,6 +1231,56 @@ export default function IslamicDashboard() {
     }, 5000);
     return () => clearInterval(interval);
   }, []);
+
+  const showToast = (msg) => {
+    setToast(msg);
+    setTimeout(() => setToast(''), 2600);
+  };
+
+  // Clock tick for next-prayer countdown (every 30s is enough)
+  useEffect(() => {
+    const t = setInterval(() => setNowTick(new Date()), 30000);
+    return () => clearInterval(t);
+  }, []);
+
+  // Restore saved settings (theme / font size / audio speed)
+  const settingsLoadedRef = useRef(false);
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem('quran_settings') || 'null');
+      if (saved) {
+        if (saved.theme) setReaderTheme(saved.theme);
+        if (saved.fontSize) setFontSize(saved.fontSize);
+        if (saved.playbackRate) setPlaybackRate(saved.playbackRate);
+        if (saved.reciter) setReciter(saved.reciter);
+      }
+    } catch (e) {}
+    settingsLoadedRef.current = true;
+  }, []);
+
+  useEffect(() => {
+    if (!settingsLoadedRef.current) return;
+    try {
+      localStorage.setItem(
+        'quran_settings',
+        JSON.stringify({ theme: readerTheme, fontSize, playbackRate, reciter })
+      );
+    } catch (e) {}
+  }, [readerTheme, fontSize, playbackRate, reciter]);
+
+  // Scroll reader to a requested ayah (bookmark / sajdah jump)
+  useEffect(() => {
+    if (!pendingAyah || readingLoading || readingSurahsData.length === 0) return;
+    const t = setTimeout(() => {
+      const el = document.getElementById(`ayah-${pendingAyah.surah}-${pendingAyah.ayah}`);
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setCurrentActiveAyahNumber(pendingAyah.ayah);
+      }
+      setPendingAyah(null);
+    }, 350);
+    return () => clearTimeout(t);
+  }, [pendingAyah, readingLoading, readingSurahsData]);
 
   // ✅ INIT - Request Notification permission on app startup
   useEffect(() => {
@@ -1198,28 +1413,10 @@ export default function IslamicDashboard() {
           );
         }
 
-        const savedProgress = localStorage.getItem('quran_quiz_progress');
-        if (savedProgress) {
-          const parsed = JSON.parse(savedProgress);
-          if (parsed.lastAnsweredDate === todayStr) {
-            setQuizIndex(parsed.completedIndex || 0);
-            setSelectedOption(parsed.lastSelectedOption);
-            setShowExplanation(true);
-            setHasCompletedTodayQuiz(true);
-          } else {
-            const nextIdx =
-              parsed.completedIndex !== undefined
-                ? (parsed.completedIndex + 1) % QUIZ_POOL_SIZE
-                : 0;
-            setQuizIndex(nextIdx);
-            setSelectedOption(null);
-            setShowExplanation(false);
-            setHasCompletedTodayQuiz(false);
-          }
-        } else {
-          setQuizIndex(0);
-          setHasCompletedTodayQuiz(false);
-        }
+        setQuizIndex(0);
+        setSelectedOption(null);
+        setShowExplanation(false);
+        setHasCompletedTodayQuiz(false);
       } catch (e) {}
     }
   }, []);
@@ -1238,6 +1435,16 @@ export default function IslamicDashboard() {
         const savedLastRead = localStorage.getItem('quran_last_read');
         if (savedLastRead) {
           setLastRead(JSON.parse(savedLastRead));
+        }
+        const savedKhatam = localStorage.getItem('quran_khatam_parahs');
+        if (savedKhatam) setCompletedParahs(JSON.parse(savedKhatam));
+        const savedFasting = localStorage.getItem('quran_fasting_tracker');
+        if (savedFasting) setFastingDays(JSON.parse(savedFasting));
+        const savedTaraweeh = localStorage.getItem('quran_taraweeh');
+        if (savedTaraweeh) {
+          const parsed = JSON.parse(savedTaraweeh);
+          if (parsed.date === new Date().toDateString()) setTaraweeh(parsed);
+          else setTaraweeh({ date: new Date().toDateString(), rakah: 0, target: parsed.target || 20, checklist: {} });
         }
       } catch (e) {}
     }
@@ -1304,6 +1511,20 @@ export default function IslamicDashboard() {
       arabic: "إِنَّ اللَّهَ يَغْفِرُ الذُّنُوبَ جَمِيعًا ۚ إِنَّهُ هُوَ الْغَفُورُ الرَّحِيمُ",
       urdu: "بے شک اللہ تمام گناہوں کو بخش دیتا ہے، وہ بہت بخشنے والا نہایت رحم فرمانے والا ہے۔",
       source: "سورۃ الزمر (53)",
+    },
+    {
+      keywords: ['arkan', 'pillar', 'five pillars', 'paanch', 'panch', 'ارکان', 'پانچ'],
+      topicName: { roman: 'Islam ke Paanch Arkan', english: 'Five Pillars of Islam', urdu: 'اسلام کے پانچ ارکان' },
+      arabic: "بُنِيَ الْإِسْلَامُ عَلَى خَمْسٍ: شَهَادَةِ أَنْ لَا إِلَهَ إِلَّا اللَّهُ وَأَنَّ مُحَمَّدًا رَسُولُ اللَّهِ، وَإِقَامِ الصَّلَاةِ، وَإِيتَاءِ الزَّكَاةِ، وَالْحَجِّ، وَصَوْمِ رَمَضَانَ",
+      urdu: "اسلام کی بنیاد پانچ چیزوں پر ہے: (1) اس بات کی گواہی کہ اللہ کے سوا کوئی معبود نہیں اور محمد ﷺ اللہ کے رسول ہیں، (2) نماز قائم کرنا، (3) زکوٰۃ دینا، (4) حج کرنا، (5) رمضان کے روزے رکھنا۔",
+      source: "صحیح البخاری (8)، صحیح مسلم (16)",
+    },
+    {
+      keywords: ['wazu', 'wudu', 'ablution', 'وضو'],
+      topicName: { roman: 'Wazu ka Tareeqa', english: 'How to Perform Wudu', urdu: 'وضو کا طریقہ' },
+      arabic: "يَا أَيُّهَا الَّذِينَ آمَنُوا إِذَا قُمْتُمْ إِلَى الصَّلَاةِ فَاغْسِلُوا وُجُوهَكُمْ وَأَيْدِيَكُمْ إِلَى الْمَرَافِقِ وَامْسَحُوا بِرُءُوسِكُمْ وَأَرْجُلَكُمْ إِلَى الْكَعْبَيْنِ",
+      urdu: "اے ایمان والو! جب تم نماز کے لیے کھڑے ہو تو اپنے چہرے اور کہنیوں تک ہاتھ دھو لو، سروں کا مسح کرو اور ٹخنوں تک پاؤں دھو لو۔ مکمل مرحلہ وار طریقہ ایپ کے Wazu Tareeqa حصے میں دیکھیں۔",
+      source: "سورۃ المائدہ (6)",
     },
     {
       keywords: ['jannat', 'paradise', 'jannah', 'جنت'],
@@ -1401,18 +1622,34 @@ export default function IslamicDashboard() {
     }, 500);
   };
 
-  const saveBookmark = (surahNumber, surahName, ayahNumber) => {
-    const item = { surahNumber, surahName, ayahNumber, time: new Date().toLocaleDateString() };
-    const updated = [
-      item,
-      ...bookmarks.filter(
-        (b) => !(b.surahNumber === surahNumber && b.ayahNumber === ayahNumber)
-      ),
-    ];
+  const persistBookmarks = (updated) => {
     setBookmarks(updated);
     if (typeof window !== 'undefined') {
       localStorage.setItem('quran_bookmarks', JSON.stringify(updated));
     }
+  };
+
+  const isBookmarked = (surahNumber, ayahNumber) =>
+    bookmarks.some((b) => b.surahNumber === surahNumber && b.ayahNumber === ayahNumber);
+
+  const saveBookmark = (surahNumber, surahName, ayahNumber) => {
+    if (isBookmarked(surahNumber, ayahNumber)) {
+      persistBookmarks(
+        bookmarks.filter((b) => !(b.surahNumber === surahNumber && b.ayahNumber === ayahNumber))
+      );
+      showToast('Bookmark removed ✓');
+      return;
+    }
+    const item = { surahNumber, surahName, ayahNumber, time: new Date().toLocaleDateString() };
+    persistBookmarks([item, ...bookmarks]);
+    showToast(`Bookmarked ✓ Surah ${surahNumber}, Ayah ${ayahNumber}`);
+  };
+
+  const removeBookmark = (surahNumber, ayahNumber) => {
+    persistBookmarks(
+      bookmarks.filter((b) => !(b.surahNumber === surahNumber && b.ayahNumber === ayahNumber))
+    );
+    showToast('Bookmark removed ✓');
   };
 
   const setLastReadPosition = (id, type, surahName, ayahNumber = 1) => {
@@ -1571,6 +1808,82 @@ export default function IslamicDashboard() {
     }
   };
 
+  const fetchRamadanTimetable = async () => {
+    setRamadanLoading(true);
+    try {
+      const info = daysUntilRamadan();
+      const start = info?.inRamadan ? new Date() : info?.startDate || new Date();
+      // Ramadan spans up to two Gregorian months — fetch both, keep Hijri month 9
+      const months = [
+        { y: start.getFullYear(), m: start.getMonth() + 1 },
+        { y: start.getMonth() === 11 ? start.getFullYear() + 1 : start.getFullYear(), m: (start.getMonth() + 1) % 12 + 1 },
+      ];
+      // If already in Ramadan, also include previous month for early days
+      if (info?.inRamadan) {
+        const prev = new Date(start.getFullYear(), start.getMonth() - 1, 1);
+        months.unshift({ y: prev.getFullYear(), m: prev.getMonth() + 1 });
+      }
+      const all = [];
+      for (const { y, m } of months) {
+        const res = await axios.get(
+          `https://api.aladhan.com/v1/calendarByCity/${y}/${m}?city=${encodeURIComponent(selectedCityObj.city)}&country=${encodeURIComponent(selectedCityObj.country)}&method=1`
+        );
+        (res.data.data || []).forEach((day) => {
+          if (Number(day.date.hijri.month.number) === 9) all.push(day);
+        });
+      }
+      const seen = new Set();
+      const unique = all
+        .filter((d) => {
+          const key = d.date.hijri.day;
+          if (seen.has(key)) return false;
+          seen.add(key);
+          return true;
+        })
+        .sort((a, b) => Number(a.date.hijri.day) - Number(b.date.hijri.day));
+      setRamadanTimetable(unique);
+      if (unique.length === 0) showToast('Timetable load nahi hua — dobara koshish karein');
+    } catch (e) {
+      showToast('Timetable load nahi hua — internet check karein');
+    } finally {
+      setRamadanLoading(false);
+    }
+  };
+
+  const toggleKhatamParah = (parah) => {
+    const updated = completedParahs.includes(parah)
+      ? completedParahs.filter((x) => x !== parah)
+      : [...completedParahs, parah].sort((a, b) => a - b);
+    setCompletedParahs(updated);
+    try { localStorage.setItem('quran_khatam_parahs', JSON.stringify(updated)); } catch (e) {}
+  };
+
+  const cycleFastingDay = (hijriYear, day) => {
+    const yearData = { ...(fastingDays[hijriYear] || {}) };
+    const current = yearData[day];
+    if (!current) yearData[day] = 'fasted';
+    else if (current === 'fasted') yearData[day] = 'missed';
+    else delete yearData[day];
+    const updated = { ...fastingDays, [hijriYear]: yearData };
+    setFastingDays(updated);
+    try { localStorage.setItem('quran_fasting_tracker', JSON.stringify(updated)); } catch (e) {}
+  };
+
+  const updateTaraweeh = (patch) => {
+    const updated = { ...taraweeh, date: new Date().toDateString(), ...patch };
+    setTaraweeh(updated);
+    try { localStorage.setItem('quran_taraweeh', JSON.stringify(updated)); } catch (e) {}
+  };
+
+  const handleQiblaCitySelect = (cityName) => {
+    const city = CITIES_LIST.find((c) => c.city === cityName);
+    if (!city || city.lat === undefined) return;
+    setQiblaCity(city);
+    setQiblaCoords({ lat: city.lat, lng: city.lng });
+    setQiblaBearing(calculateQiblaBearing(city.lat, city.lng));
+    setQiblaStatus('ready');
+  };
+
   useEffect(() => {
     if (activeTab !== 'qibla') return;
     if (qiblaBearing === null) {
@@ -1654,35 +1967,17 @@ export default function IslamicDashboard() {
 
   const filteredList = useMemo(() => {
     let list = [...surahs];
-
     if (activeTab === 'makki') {
-      return list.filter((surah) =>
-        MAKKI_SURAH_NUMBERS.includes(Number(surah.number))
-      );
+      list = list.filter((surah) => MAKKI_SURAH_NUMBERS.includes(Number(surah.number)));
+    } else if (activeTab === 'madani') {
+      list = list.filter((surah) => MADANI_SURAH_NUMBERS.includes(Number(surah.number)));
+    } else if (activeTab === 'sajjda') {
+      list = list.filter((surah) => SAJDAH_SURAHS.includes(Number(surah.number)));
     }
-
-    if (activeTab === 'madani') {
-      return list.filter((surah) =>
-        MADANI_SURAH_NUMBERS.includes(Number(surah.number))
-      );
+    if (searchTerm.trim()) {
+      list = list.filter((surah) => surahMatchesSearch(surah, searchTerm));
     }
-
-    if (activeTab === 'sajjda') {
-      return list.filter((surah) =>
-        SAJDAH_SURAHS.includes(Number(surah.number))
-      );
-    }
-
-    if (!searchTerm.trim()) {
-      return list;
-    }
-
-    const term = searchTerm.toLowerCase().trim();
-    return list.filter(
-      (surah) =>
-        surah.englishName?.toLowerCase().includes(term) ||
-        surah.name?.includes(searchTerm)
-    );
+    return list;
   }, [surahs, activeTab, searchTerm]);
 
   const normalizeArabic = (text = '') =>
@@ -1709,6 +2004,10 @@ export default function IslamicDashboard() {
     const rawText = ayah?.text || '';
     const normalized = normalizeArabic(rawText);
 
+    // Surah Al-Faatiha: Bismillah IS ayah 1 — keep it as a numbered verse
+    if (surahNumber === 1 && ayah?.numberInSurah === 1) {
+      return rawText;
+    }
     if (ayah?.numberInSurah === 1 && isBismillahOnly(rawText)) {
       return '';
     }
@@ -1728,7 +2027,11 @@ export default function IslamicDashboard() {
 
   const getDisplayAyahs = (surahData) =>
     (surahData?.ayahs || []).filter(
-      (ayah) => !(ayah?.numberInSurah === 1 && isBismillahOnly(ayah?.text || ''))
+      (ayah) =>
+        // Never drop Al-Faatiha 1:1 (Bismillah is its first ayah);
+        // for other surahs drop a standalone Bismillah ayah if the API sends one
+        surahData?.number === 1 ||
+        !(ayah?.numberInSurah === 1 && isBismillahOnly(ayah?.text || ''))
     );
 
   const stopAudio = () => {
@@ -1800,6 +2103,38 @@ export default function IslamicDashboard() {
     }
 
     stopAudio();
+
+    if (reciter !== 'ar.alafasy') {
+      // Other reciters: stream ayah-by-ayah from the chosen edition
+      setAudioLoading(true);
+      setPlayingId(surahNumber);
+      setPlayingType('surah');
+      setIsTranslationAudio(false);
+      isParahActive.current = true;
+      try {
+        const response = await axios.get(
+          `https://api.alquran.cloud/v1/surah/${surahNumber}/${reciter}`
+        );
+        const ayahs = response.data.data.ayahs || [];
+        let idx = 0;
+        const playNext = () => {
+          if (!isParahActive.current || idx >= ayahs.length) { stopAudio(); return; }
+          const current = ayahs[idx];
+          setCurrentActiveAyahNumber(current.numberInSurah);
+          const audio = new Audio(current.audio);
+          audio.playbackRate = playbackRate;
+          audioRef.current = audio;
+          attachAudioListeners(audio);
+          audio.play().then(() => { setIsPlaying(true); setAudioLoading(false); }).catch(() => { idx++; playNext(); });
+          audio.onended = () => { idx++; playNext(); };
+        };
+        playNext();
+      } catch (e) {
+        stopAudio();
+        showToast('Audio load nahi hua — internet check karein');
+      }
+      return;
+    }
 
     const formattedNum = String(surahNumber).padStart(3, '0');
     const audioUrl = `https://server8.mp3quran.net/afs/${formattedNum}.mp3`;
@@ -2043,6 +2378,55 @@ export default function IslamicDashboard() {
     }
   };
 
+  const handlePlayVerse = (ayah) => {
+    stopAudio();
+    const audio = new Audio(
+      `https://cdn.islamic.network/quran/audio/128/${reciter}/${ayah.number}.mp3`
+    );
+    audio.playbackRate = playbackRate;
+    audioRef.current = audio;
+    attachAudioListeners(audio);
+    setPlayingId(ayah.number);
+    setPlayingType('verse');
+    setCurrentActiveAyahNumber(ayah.numberInSurah);
+    audio.play().then(() => setIsPlaying(true)).catch(() => showToast('Audio load nahi hua'));
+    audio.onended = () => {
+      if (repeatAyah) {
+        audio.currentTime = 0;
+        audio.play().catch(() => {});
+      } else {
+        setIsPlaying(false);
+        setPlayingId(null);
+        setPlayingType(null);
+      }
+    };
+  };
+
+  const copyVerse = async (surahData, ayah) => {
+    const text = `${getCleanVerseText(ayah, surahData.number)}\n${ayah.urduText || ''}\n— Surah ${surahData.englishName} (${surahData.number}:${ayah.numberInSurah})`;
+    try {
+      await navigator.clipboard.writeText(text);
+      showToast('Copied ✓ Ayat copy ho gayi');
+    } catch (e) {
+      showToast('Copy nahi ho saka');
+    }
+  };
+
+  const shareVerse = async (surahData, ayah) => {
+    const text = `${getCleanVerseText(ayah, surahData.number)}\n${ayah.urduText || ''}\n— Surah ${surahData.englishName} (${surahData.number}:${ayah.numberInSurah})`;
+    const url = `https://quran-app-pk.vercel.app/?surah=${surahData.number}&ayah=${ayah.numberInSurah}`;
+    if (navigator.share) {
+      try { await navigator.share({ title: `Surah ${surahData.englishName} ${surahData.number}:${ayah.numberInSurah}`, text, url }); } catch (e) {}
+    } else {
+      try {
+        await navigator.clipboard.writeText(`${text}\n${url}`);
+        showToast('Copied ✓ Share text copy ho gaya');
+      } catch (e) {
+        showToast('Share nahi ho saka');
+      }
+    }
+  };
+
   const handleReadAllahName = (name) => {
     setSelectedItem({
       id: name.number,
@@ -2069,7 +2453,10 @@ export default function IslamicDashboard() {
     }
   };
 
-  const handleReadText = async (id, type, withTranslation = false) => {
+  const handleReadText = async (id, type, withTranslation = false, targetAyah = null) => {
+    if (targetAyah && type === 'surah') {
+      setPendingAyah({ surah: id, ayah: targetAyah });
+    }
     setReadingLoading(true);
     setSelectedItem({ id, type });
     setShowTranslation(withTranslation);
@@ -2152,6 +2539,52 @@ export default function IslamicDashboard() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
+  // Deep links: /?surah=36&ayah=1  or  /?parah=2  or  /?tab=ramadan
+  const deepLinkHandledRef = useRef(false);
+  useEffect(() => {
+    if (deepLinkHandledRef.current || typeof window === 'undefined') return;
+    deepLinkHandledRef.current = true;
+    const params = new URLSearchParams(window.location.search);
+    const surahParam = Number(params.get('surah'));
+    const parahParam = Number(params.get('parah'));
+    const ayahParam = Number(params.get('ayah'));
+    const tabParam = params.get('tab');
+    if (surahParam >= 1 && surahParam <= 114) {
+      handleReadText(surahParam, 'surah', true, ayahParam >= 1 ? ayahParam : null);
+    } else if (parahParam >= 1 && parahParam <= 30) {
+      handleReadText(parahParam, 'parah', false);
+    } else if (tabParam) {
+      setActiveTab(tabParam);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Next prayer + countdown (recomputed every 30s via nowTick)
+  const nextPrayerInfo = (() => {
+    if (!prayerTimes) return null;
+    const order = ['Fajr', 'Sunrise', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
+    const toMinutes = (t) => {
+      const [h, m] = String(t || '').trim().split(' ')[0].split(':').map(Number);
+      return Number.isNaN(h) ? null : h * 60 + (m || 0);
+    };
+    const nowMin = nowTick.getHours() * 60 + nowTick.getMinutes();
+    for (const name of order) {
+      const mins = toMinutes(prayerTimes[name]);
+      if (mins !== null && mins > nowMin) {
+        return { name, inMinutes: mins - nowMin, tomorrow: false };
+      }
+    }
+    const fajr = toMinutes(prayerTimes.Fajr);
+    return fajr !== null
+      ? { name: 'Fajr', inMinutes: fajr + 24 * 60 - nowMin, tomorrow: true }
+      : null;
+  })();
+  const countdownLabel = nextPrayerInfo
+    ? nextPrayerInfo.inMinutes >= 60
+      ? `${Math.floor(nextPrayerInfo.inMinutes / 60)}h ${nextPrayerInfo.inMinutes % 60}m`
+      : `${nextPrayerInfo.inMinutes}m`
+    : '';
+
   const prayerList = prayerTimes
     ? [
         { name: 'Fajr', arabic: 'فجر', time: prayerTimes.Fajr, icon: MoonStar },
@@ -2164,12 +2597,18 @@ export default function IslamicDashboard() {
     : [];
 
   const isPistaTheme = readerTheme === 'pista';
-  const bgColor = isPistaTheme ? 'bg-[#e8f0e4]' : 'bg-[#faf8f5]';
-  const bgCard = isPistaTheme ? 'bg-[#d4e8cc]' : 'bg-[#f0ebe3]';
-  const bgCardLight = isPistaTheme ? 'bg-[#e0eed8]' : 'bg-[#f8f5f0]';
-  const borderColor = isPistaTheme ? 'border-[#b8d4a8]' : 'border-[#d9d0c2]';
-  const textColor = isPistaTheme ? 'text-[#1a2e1a]' : 'text-[#2d2a24]';
-  const textMuted = isPistaTheme ? 'text-[#4a6b4a]' : 'text-[#6b6358]';
+  const isDarkTheme = readerTheme === 'dark';
+  const bgColor = isDarkTheme ? 'bg-[#07130d]' : isPistaTheme ? 'bg-[#e8f0e4]' : 'bg-[#faf8f5]';
+  const bgCard = isDarkTheme ? 'bg-[#0e241a]' : isPistaTheme ? 'bg-[#d4e8cc]' : 'bg-[#f0ebe3]';
+  const bgCardLight = isDarkTheme ? 'bg-[#123024]' : isPistaTheme ? 'bg-[#e0eed8]' : 'bg-[#f8f5f0]';
+  const borderColor = isDarkTheme ? 'border-[#1e4a38]' : isPistaTheme ? 'border-[#b8d4a8]' : 'border-[#d9d0c2]';
+  const textColor = isDarkTheme ? 'text-[#e8f5ec]' : isPistaTheme ? 'text-[#1a2e1a]' : 'text-[#2d2a24]';
+  const textMuted = isDarkTheme ? 'text-[#9fc4ae]' : isPistaTheme ? 'text-[#4a6b4a]' : 'text-[#6b6358]';
+  const heroGradient = isDarkTheme
+    ? 'from-[#0e2a1e] via-[#123524] to-[#07130d]'
+    : isPistaTheme
+    ? 'from-[#c5ddb8] via-[#d4e8cc] to-[#e8f0e4]'
+    : 'from-[#e5ddd0] via-[#f0ebe3] to-[#faf8f5]';
 
   const visibleFeatures = showAllFeatures
     ? DASHBOARD_FEATURES
@@ -2207,10 +2646,20 @@ export default function IslamicDashboard() {
             <span>{hijriDate || 'Islamic Date'}</span>
           </div>
 
+          <button
+            onClick={() => setReaderTheme(isDarkTheme ? 'pista' : 'dark')}
+            aria-label={isDarkTheme ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDarkTheme ? 'Light mode' : 'Dark mode'}
+            className={`w-11 h-11 rounded-xl ${bgCardLight} border ${borderColor} flex items-center justify-center hover:bg-amber-500/20 transition cursor-pointer shadow-sm shrink-0`}
+          >
+            {isDarkTheme ? <Sun className="w-5 h-5 text-amber-400" /> : <Moon className="w-5 h-5 text-amber-500" />}
+          </button>
+
           <div className="flex items-center shrink-0">
   <button
     onClick={() => {
       const APK_URL = "https://github.com/saadhussain123100/quran-app-pk/releases/latest/download/app-debug.apk";
+      showToast('App download shuru ho raha hai… agar download na ho to browser menu se "Add to Home Screen" kar lein.');
       window.location.href = APK_URL;
     }}
     className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 text-white font-bold text-xs sm:text-sm shadow-lg hover:scale-105 transition-all cursor-pointer"
@@ -2293,7 +2742,7 @@ export default function IslamicDashboard() {
 
                   <div className="mb-4">
                     <p className={`text-[10px] font-bold ${textMuted} mb-2`}>Theme</p>
-                    <div className="grid grid-cols-2 gap-3">
+                    <div className="grid grid-cols-3 gap-3">
                       <button
                         onClick={() => setReaderTheme('pista')}
                         className={`p-3 rounded-xl border flex items-center gap-2.5 transition font-bold shadow-sm cursor-pointer ${
@@ -2302,6 +2751,15 @@ export default function IslamicDashboard() {
                       >
                         <Leaf className="w-4 h-4 text-amber-500" />
                         <span className="text-xs">Pista Green</span>
+                      </button>
+                      <button
+                        onClick={() => setReaderTheme('dark')}
+                        className={`p-3 rounded-xl border flex items-center gap-2.5 transition font-bold shadow-sm cursor-pointer ${
+                          readerTheme === 'dark' ? 'bg-amber-500/20 border-amber-500 text-amber-600' : `${bgCardLight} ${borderColor} ${textMuted}`
+                        }`}
+                      >
+                        <Moon className="w-4 h-4 text-amber-500" />
+                        <span className="text-xs">Dark</span>
                       </button>
                       <button
                         onClick={() => setReaderTheme('cream')}
@@ -2328,6 +2786,20 @@ export default function IslamicDashboard() {
                       onChange={(e) => setFontSize(Number(e.target.value))}
                       className="w-full accent-amber-500 cursor-pointer"
                     />
+                  </div>
+
+                  <div className="mb-4">
+                    <p className={`text-[10px] font-bold ${textMuted} mb-2`}>Reciter (Qari)</p>
+                    <select
+                      value={reciter}
+                      onChange={(e) => setReciter(e.target.value)}
+                      className={`w-full h-11 rounded-xl ${bgCardLight} ${borderColor} ${textColor} border px-3 text-xs font-bold outline-none focus:border-amber-500 cursor-pointer`}
+                      dir="ltr"
+                    >
+                      {RECITERS.map((r) => (
+                        <option key={r.id} value={r.id}>{r.label}</option>
+                      ))}
+                    </select>
                   </div>
 
                   <div>
@@ -2408,21 +2880,21 @@ export default function IslamicDashboard() {
             const Icon = item.icon;
             return (
               <motion.button
-                whileHover={{ x: -4 }}
+                whileHover={{ x: 4 }}
                 key={item.id}
                 onClick={() => changeTab(item.id)}
-                className={`relative w-full flex flex-row items-center justify-end gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all cursor-pointer ${
+                className={`relative w-full flex flex-row items-center justify-start gap-3 px-3.5 py-2.5 rounded-xl text-xs sm:text-sm transition-all cursor-pointer ${
                   activeTab === item.id
-                    ? 'bg-gradient-to-l from-amber-500/20 to-transparent text-amber-500 border border-amber-500/30 font-semibold shadow-sm'
+                    ? 'bg-gradient-to-r from-amber-500/20 to-transparent text-amber-500 border border-amber-500/30 font-semibold shadow-sm'
                     : `${textMuted} hover:${textColor} hover:bg-amber-500/10`
                 }`}
-                dir="rtl"
+                dir="ltr"
               >
                 {activeTab === item.id && (
-                  <span className="absolute right-0 top-2 bottom-2 w-1 rounded-full bg-amber-500" />
+                  <span className="absolute left-0 top-2 bottom-2 w-1 rounded-full bg-amber-500" />
                 )}
-                <span className="text-right">{item.label}</span>
                 <Icon className={`w-4 h-4 shrink-0 ${activeTab === item.id ? 'text-amber-500' : 'text-emerald-500/70'}`} />
+                <span className="text-left">{item.label}</span>
               </motion.button>
             );
           })}
@@ -2448,7 +2920,7 @@ export default function IslamicDashboard() {
               className={`w-72 ${bgCard} ${textColor} border-r ${borderColor} h-full p-4 flex flex-col justify-between shadow-2xl overflow-y-auto z-10`}
             >
               <div>
-                <div className={`flex items-center justify-between pb-4 border-b ${borderColor} mb-3`} dir="rtl">
+                <div className={`flex items-center justify-between pb-4 border-b ${borderColor} mb-3`} dir="ltr">
                   <span className="text-sm font-bold text-amber-500 uppercase tracking-widest">Navigation Menu</span>
                   <button
                     onClick={() => setIsSidebarOpen(false)}
@@ -2484,15 +2956,15 @@ export default function IslamicDashboard() {
                           changeTab(item.id);
                           setIsSidebarOpen(false);
                         }}
-                        className={`w-full flex flex-row items-center justify-end gap-3 px-4 py-3 rounded-xl text-sm transition cursor-pointer ${
+                        className={`w-full flex flex-row items-center justify-start gap-3 px-4 py-3 rounded-xl text-sm transition cursor-pointer ${
                           activeTab === item.id
                             ? 'bg-amber-500/20 text-amber-500 border border-amber-500/30 font-bold'
                             : `${textMuted} hover:bg-amber-500/10`
                         }`}
-                        dir="rtl"
+                        dir="ltr"
                       >
-                        <span className="text-right">{item.label}</span>
                         <Icon className={`w-4 h-4 shrink-0 ${activeTab === item.id ? 'text-amber-500' : 'text-emerald-500/70'}`} />
+                        <span className="text-left">{item.label}</span>
                       </button>
                     );
                   })}
@@ -2504,8 +2976,8 @@ export default function IslamicDashboard() {
       </AnimatePresence>
 
       {/* MAIN CONTENT AREA */}
-      <main className={`min-h-screen relative z-10 pt-20 px-4 sm:px-8 lg:px-12 max-w-7xl mx-auto transition-all duration-300 ${
-        isSidebarOpen ? 'lg:ml-72' : 'lg:ml-12'
+      <main className={`min-h-screen relative z-10 pt-20 px-4 sm:px-8 lg:px-12 w-full max-w-[1440px] mx-auto transition-all duration-300 ${
+        isSidebarOpen ? 'lg:pl-80' : 'lg:pl-12'
       }`}>
 
         {/* HERO CAROUSEL BANNER */}
@@ -2515,7 +2987,7 @@ export default function IslamicDashboard() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${isPistaTheme ? 'from-[#c5ddb8] via-[#d4e8cc] to-[#e8f0e4]' : 'from-[#e5ddd0] via-[#f0ebe3] to-[#faf8f5]'} border ${borderColor} ${textColor} p-6 sm:p-10 shadow-2xl`}
+              className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${heroGradient} border ${borderColor} ${textColor} p-6 sm:p-10 shadow-2xl`}
             >
               <div className="absolute -right-10 -top-10 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
@@ -2628,6 +3100,32 @@ export default function IslamicDashboard() {
               </div>
             </motion.div>
 
+            {(() => {
+              const ramadanInfo = daysUntilRamadan();
+              if (!ramadanInfo || (!ramadanInfo.inRamadan && (ramadanInfo.days === null || ramadanInfo.days > 30))) return null;
+              return (
+                <button
+                  onClick={() => changeTab('ramadan')}
+                  className="w-full text-left rounded-2xl border border-amber-500/50 bg-gradient-to-r from-amber-500/20 to-emerald-500/10 p-4 sm:p-5 shadow-lg hover:border-amber-500 transition cursor-pointer"
+                  dir="ltr"
+                >
+                  <span className="flex items-center gap-3">
+                    <MoonStar className="w-7 h-7 text-amber-500 shrink-0" />
+                    <span>
+                      <span className={`block text-sm sm:text-base font-bold ${textColor}`}>
+                        {ramadanInfo.inRamadan
+                          ? `Ramadan Mubarak! Aaj ${ramadanInfo.hijri.day} Ramadan hai`
+                          : `Ramadan mein sirf ${ramadanInfo.days} din baqi hain`}
+                      </span>
+                      <span className={`block text-xs ${textMuted} mt-0.5`}>
+                        Sehri/Iftar countdown, timetable, roza tracker aur duayein — tap karein
+                      </span>
+                    </span>
+                  </span>
+                </button>
+              );
+            })()}
+
             {/* FEATURES SECTION - 3 SHOWN, SEE ALL BUTTON */}
             <div className="space-y-4">
               <div className="flex items-center justify-between" dir="ltr">
@@ -2660,11 +3158,18 @@ export default function IslamicDashboard() {
                         onClick={() => {
                           if (feat.id === 'daily-ayat') setSelectedItem({ type: 'daily-ayat' });
                           else if (feat.id === 'daily-hadith') setSelectedItem({ type: 'daily-hadith' });
-                          else if (feat.id === 'daily-quiz') setSelectedItem({ type: 'daily-quiz' });
+                          else if (feat.id === 'daily-quiz') {
+                            setQuizIndex(0);
+                            setQuizScore(0);
+                            setSelectedOption(null);
+                            setShowExplanation(false);
+                            setQuizFinished(false);
+                            setSelectedItem({ type: 'daily-quiz' });
+                          }
                           else if (feat.id === 'about-app') setSelectedItem({ type: 'about-app' });
                           else changeTab(feat.id);
                         }}
-                        className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 text-center hover:border-amber-500/50 hover:bg-black/5 transition-all shadow-lg flex flex-col items-center justify-center gap-3 cursor-pointer aspect-square`}
+                        className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 text-center hover:border-amber-500/50 hover:bg-black/5 transition-all shadow-lg flex flex-col items-center justify-center gap-3 cursor-pointer min-h-[130px]`}
                       >
                         <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${feat.color} border flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform`}>
                           <Icon className="w-6 h-6" />
@@ -2716,13 +3221,26 @@ export default function IslamicDashboard() {
               </div>
 
               {prayerTimes ? (
-                <div className={`rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 shadow-2xl space-y-3`}>
+                <div className={`rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 shadow-2xl space-y-3`} dir="ltr">
+                  {nextPrayerInfo && (
+                    <div className="flex items-center justify-between gap-3 p-3.5 rounded-xl bg-amber-500/15 border border-amber-500/40">
+                      <span className="text-xs sm:text-sm font-bold text-amber-600">
+                        Next: {nextPrayerInfo.name}
+                        {nextPrayerInfo.tomorrow ? ' (tomorrow)' : ''} — {formatTo12Hour(prayerTimes[nextPrayerInfo.name])}
+                      </span>
+                      <span className="text-xs sm:text-sm font-bold text-amber-600">in {countdownLabel}</span>
+                    </div>
+                  )}
                   {prayerList.map((prayer) => {
                     const Icon = prayer.icon;
                     return (
                       <div
                         key={prayer.name}
-                        className={`flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-xl ${bgCardLight} ${borderColor} hover:border-amber-500/30 transition shadow-sm`}
+                        className={`flex flex-row items-center justify-between p-3.5 sm:p-4 rounded-xl ${bgCardLight} hover:border-amber-500/30 transition shadow-sm ${
+                          nextPrayerInfo?.name === prayer.name && !nextPrayerInfo.tomorrow
+                            ? 'border-2 border-amber-500 ring-2 ring-amber-500/30'
+                            : `border ${borderColor}`
+                        }`}
                       >
                         <div className="flex flex-row items-center justify-start gap-3.5">
                           <button
@@ -2789,7 +3307,7 @@ export default function IslamicDashboard() {
                         <div className="flex flex-row items-center justify-end gap-3.5">
                           <div className="text-left">
                             <p className={`text-sm font-bold ${textColor}`}>{prayer.name}</p>
-                            <p className={`text-xs font-bold ${textMuted} mt-0.5`}>{formatTo12Hour(prayer.time)}</p>
+                            <p className={`text-xs font-bold ${textMuted} mt-0.5`} dir="ltr">{formatTo12Hour(prayer.time)}{nextPrayerInfo?.name === prayer.name && !nextPrayerInfo.tomorrow ? ` • in ${countdownLabel}` : ''}</p>
                           </div>
                           <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shadow-inner shrink-0">
                             <Icon className="w-4 h-4 text-amber-500" />
@@ -2801,9 +3319,11 @@ export default function IslamicDashboard() {
                   })}
                 </div>
               ) : (
-                <div className={`py-8 text-center ${textMuted} flex items-center justify-center gap-2`}>
-                  <Loader2 className="w-5 h-5 animate-spin text-amber-500" />
-                  <span>Loading prayer alarms...</span>
+                <div className="space-y-3" aria-label="Loading prayer times">
+                  {[0, 1, 2, 3, 4, 5].map((i) => (
+                    <div key={i} className={`h-16 rounded-xl ${bgCardLight} border ${borderColor} animate-pulse`} />
+                  ))}
+                  <p className={`text-center text-xs font-bold ${textMuted}`}>Namaz ke auqat load ho rahe hain…</p>
                 </div>
               )}
             </div>
@@ -2884,14 +3404,14 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center relative overflow-hidden`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center relative overflow-hidden`}>
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest mb-2">
                 <Bot className="w-3.5 h-3.5" />
-                AI ISLAMIC KNOWLEDGE ASSISTANT
+                ISLAMIC Q&A — سوال و جواب
               </div>
               <h2 className="font-arabic text-3xl sm:text-4xl font-bold text-amber-600" dir="rtl">اسلامی سوال و جواب اور رہنمائی</h2>
               <p className={`font-arabic text-xs sm:text-sm ${textMuted} mt-2`} dir="rtl">
-                قرآن و حدیث کی روشنی میں اپنے سوالات منتخب کریں یا لکھ کر فوری رہنمائی حاصل کریں۔
+                قرآن و حدیث کی روشنی میں موضوع منتخب کریں یا سوال لکھیں۔ یہ ایپ کے اندر موجود منتخب موضوعات سے جواب دیتا ہے، AI چیٹ بوٹ نہیں ہے۔
               </p>
             </div>
 
@@ -3042,7 +3562,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center`}>
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest mb-2">
                 <PersonStanding className="w-3.5 h-3.5" />
                 NAMAZ KA TAREEQA
@@ -3114,7 +3634,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl text-center`}>
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest mb-2">
                 <Droplets className="w-3.5 h-3.5" />
                 WAZU KA TAREEQA
@@ -3187,7 +3707,7 @@ export default function IslamicDashboard() {
               <span className="text-xs font-bold text-amber-500 uppercase tracking-widest">روحانی و جسمانی شفا</span>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-6 sm:p-12 mb-8 shadow-xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-6 sm:p-12 mb-8 shadow-xl relative overflow-hidden text-center`}>
               <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent pointer-events-none" />
 
               <div className="relative z-10 max-w-2xl mx-auto space-y-4">
@@ -3210,6 +3730,15 @@ export default function IslamicDashboard() {
                   <span className="h-px w-16 bg-gradient-to-l from-transparent to-amber-500/50" />
                 </div>
               </div>
+            </div>
+
+            <div className={`rounded-2xl border border-amber-500/40 bg-amber-500/10 p-4 sm:p-5 mb-6 text-center space-y-1`}>
+              <p className="font-arabic text-sm sm:text-base font-bold text-amber-600" dir="rtl">
+                نوٹ: یہ دعائیں روحانی سکون اور اللہ سے شفا مانگنے کے لیے ہیں، یہ طبی علاج کا متبادل نہیں ہیں۔ بیماری کی صورت میں ڈاکٹر سے ضرور رجوع کریں اور دوا جاری رکھیں۔
+              </p>
+              <p className={`text-[11px] sm:text-xs font-medium ${textMuted}`} dir="ltr">
+                Note: These duas are for spiritual comfort and seeking healing from Allah. They are not a substitute for medical treatment — please consult a doctor and continue your medicine.
+              </p>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4" dir="rtl">
@@ -3240,17 +3769,23 @@ export default function IslamicDashboard() {
                   </div>
 
                   <div className={`pt-3 border-t ${borderColor} flex items-center justify-between gap-2`}>
-                    <span className={`text-[10px] font-medium ${textMuted} text-right truncate`} title={item.benefit}>
+                    <span className={`text-[10px] font-medium ${textMuted} text-right leading-relaxed`}>
                       💡 {item.benefit}
                     </span>
                     <button
-                      onClick={() => {
-                        navigator.clipboard?.writeText(`${item.arabic}\n\n${item.urdu}\n— ${item.source}`);
-                        alert('دعاء کا متن کاپی ہو گیا ہے!');
+                      onClick={async () => {
+                        try {
+                          await navigator.clipboard?.writeText(`${item.arabic}\n\n${item.urdu}\n— ${item.source}`);
+                          setCopiedId(item.id);
+                          showToast('Copied ✓ دعاء کا متن کاپی ہو گیا ہے');
+                          setTimeout(() => setCopiedId(null), 2000);
+                        } catch (e) {
+                          showToast('Copy nahi ho saka — text select karke copy karein');
+                        }
                       }}
                       className={`px-2.5 py-1 rounded-lg ${bgCardLight} ${borderColor} ${textColor} text-[11px] font-bold hover:bg-amber-500/20 hover:text-amber-500 transition cursor-pointer shrink-0`}
                     >
-                      Copy
+                      {copiedId === item.id ? 'Copied ✓' : 'Copy'}
                     </button>
                   </div>
                 </motion.div>
@@ -3272,7 +3807,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3347,8 +3882,9 @@ export default function IslamicDashboard() {
                       r="42%"
                       className="stroke-amber-500 fill-none"
                       strokeWidth="8"
-                      strokeDasharray="500"
-                      strokeDashoffset={500 - (500 * Math.min(tasbeehCount, targetCount)) / targetCount}
+                      pathLength="100"
+                      strokeDasharray="100"
+                      strokeDashoffset={100 - (100 * Math.min(tasbeehCount, targetCount)) / targetCount}
                       strokeLinecap="round"
                       transition={{ duration: 0.2 }}
                     />
@@ -3408,7 +3944,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3448,6 +3984,19 @@ export default function IslamicDashboard() {
                     <RefreshCw className="w-3.5 h-3.5 text-amber-500" />
                     Try Again
                   </button>
+                  <div className="w-full max-w-xs space-y-2 pt-2" dir="ltr">
+                    <p className="text-[11px] font-bold text-amber-500">Ya apna sheher select karein / Or select your city:</p>
+                    <select
+                      defaultValue=""
+                      onChange={(e) => handleQiblaCitySelect(e.target.value)}
+                      className={`w-full h-11 rounded-xl ${bgCardLight} ${borderColor} ${textColor} border px-3 text-xs font-bold outline-none focus:border-amber-500 cursor-pointer`}
+                    >
+                      <option value="" disabled>Select city…</option>
+                      {CITIES_LIST.map((c) => (
+                        <option key={c.city} value={c.city}>{c.label}</option>
+                      ))}
+                    </select>
+                  </div>
                 </div>
               )}
 
@@ -3516,13 +4065,24 @@ export default function IslamicDashboard() {
                     </button>
                   )}
 
-                  <div className={`p-3.5 rounded-xl ${bgCardLight} ${borderColor} ${textMuted} max-w-md mx-auto text-xs font-medium`}>
+                  <div className={`p-3.5 rounded-xl ${bgCardLight} ${borderColor} ${textMuted} max-w-md mx-auto text-xs font-medium space-y-3`} dir="ltr">
                     <p>
-                      Calculated Qibla Angle:{' '}
+                      Qibla bearing{qiblaCity ? ` from ${qiblaCity.city}` : ''}:{' '}
                       <span className="text-amber-500 font-bold">
                         {Math.round(qiblaBearing)}° {bearingToCompassLabel(qiblaBearing)}
                       </span>
+                      {' '}(clockwise from North)
                     </p>
+                    <select
+                      value={qiblaCity?.city || ''}
+                      onChange={(e) => handleQiblaCitySelect(e.target.value)}
+                      className={`w-full h-10 rounded-xl ${bgCardLight} ${borderColor} ${textColor} border px-3 text-xs font-bold outline-none focus:border-amber-500 cursor-pointer`}
+                    >
+                      <option value="" disabled>Sheher badlein / Change city…</option>
+                      {CITIES_LIST.map((c) => (
+                        <option key={c.city} value={c.city}>{c.label}</option>
+                      ))}
+                    </select>
                   </div>
                 </>
               )}
@@ -3540,6 +4100,11 @@ export default function IslamicDashboard() {
           activeTab !== 'ai-assistant' &&
           activeTab !== 'healing' &&
           activeTab !== 'namaz' &&
+          activeTab !== 'adhkar' &&
+          activeTab !== 'ramadan' &&
+          activeTab !== 'progress' &&
+          activeTab !== 'zakat' &&
+          activeTab !== 'bookmarks' &&
           activeTab !== 'wazu' && (
           <section className="py-6">
             <div className="flex justify-start mb-5" dir="ltr">
@@ -3552,7 +4117,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3568,6 +4133,11 @@ export default function IslamicDashboard() {
                 <p className={`font-arabic text-xs sm:text-sm ${textMuted} leading-relaxed`} dir="rtl">
                   قرآن مجید کی مبارک سورتوں کی فہرست، تلاوت اور معتبر ترجمہ کے ساتھ مطالعہ کریں۔
                 </p>
+                {activeTab === 'sajjda' && (
+                  <p className={`text-[11px] font-medium ${textMuted} mt-2`} dir="ltr">
+                    14 sajdah verses listed (Hanafi count; some madhahib count 15). Read dabane se seedha sajdah wali ayat par jayenge.
+                  </p>
+                )}
               </div>
             </div>
 
@@ -3595,9 +4165,10 @@ export default function IslamicDashboard() {
             </div>
 
             {loading ? (
-              <div className={`py-24 flex flex-col items-center justify-center ${textMuted}`}>
-                <Loader2 className="w-7 h-7 animate-spin mb-3 text-amber-500" />
-                <span className="font-bold">Loading Surahs...</span>
+              <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Loading surahs">
+                {[0, 1, 2, 3, 4, 5].map((i) => (
+                  <div key={i} className={`h-44 rounded-2xl ${bgCard} border ${borderColor} animate-pulse`} />
+                ))}
               </div>
             ) : surahError ? (
               <div className={`py-20 flex flex-col items-center justify-center ${textMuted} gap-3`}>
@@ -3621,7 +4192,7 @@ export default function IslamicDashboard() {
                     initial={{ opacity: 0, y: 15 }}
                     animate={{ opacity: 1, y: 0 }}
                     whileHover={{ y: -4 }}
-                    className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 relative overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg aspect-square flex flex-col justify-between`}
+                    className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 relative overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg min-h-[180px] flex flex-col justify-between`}
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3.5">
@@ -3632,6 +4203,9 @@ export default function IslamicDashboard() {
                           <h3 className={`text-sm font-bold ${textColor}`}>{surah.englishName}</h3>
                           <p className={`text-[10px] font-bold ${textMuted} mt-0.5`}>
                             {MAKKI_SURAH_NUMBERS.includes(Number(surah.number)) ? 'Makki' : 'Madani'} • {surah.numberOfAyahs} Ayahs
+                            {activeTab === 'sajjda' && SAJDAH_AYAH[surah.number] && (
+                              <span className="text-amber-500"> • Sajdah: Ayah {SAJDAH_AYAH[surah.number]}</span>
+                            )}
                           </p>
                         </div>
                       </div>
@@ -3656,11 +4230,15 @@ export default function IslamicDashboard() {
                         {playingId === surah.number && playingType === 'surah' && isPlaying ? 'Pause' : 'Listen'}
                       </button>
                       <button
-                        onClick={() => handleReadText(surah.number, 'surah', false)}
+                        onClick={() =>
+                          activeTab === 'sajjda' && SAJDAH_AYAH[surah.number]
+                            ? handleReadText(surah.number, 'surah', true, SAJDAH_AYAH[surah.number])
+                            : handleReadText(surah.number, 'surah', false)
+                        }
                         className={`flex-1 flex items-center justify-center gap-1.5 h-10 rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/20 hover:text-amber-500 hover:border-amber-500/40 transition shadow-sm cursor-pointer`}
                       >
                         <BookMarked className="w-3.5 h-3.5 text-amber-500" />
-                        Read
+                        {activeTab === 'sajjda' ? 'Read Sajdah Ayah' : 'Read'}
                       </button>
                     </div>
                   </motion.div>
@@ -3683,7 +4261,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3715,15 +4293,16 @@ export default function IslamicDashboard() {
               </div>
             </div>
 
+            {surahs.filter((surah) => surahMatchesSearch(surah, searchTerm)).length === 0 ? (
+              <div className={`py-20 text-center text-xs sm:text-sm ${textMuted} font-bold`} dir="ltr">
+                No Surah found. Number (e.g. 36), naam (e.g. Kahf) ya Arabic naam likh kar dekhein.
+              </div>
+            ) : (
             <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4" dir="ltr">
               {surahs
-                .filter((surah) => {
-                  if (!searchTerm.trim()) return true;
-                  const term = searchTerm.toLowerCase().trim();
-                  return surah.englishName?.toLowerCase().includes(term) || surah.name?.includes(searchTerm);
-                })
+                .filter((surah) => surahMatchesSearch(surah, searchTerm))
                 .map((surah) => (
-                  <motion.div key={surah.number} whileHover={{ y: -4 }} className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg aspect-square flex flex-col justify-between`}>
+                  <motion.div key={surah.number} whileHover={{ y: -4 }} className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg min-h-[180px] flex flex-col justify-between`}>
                     <div className="flex items-center justify-between">
                       <div className="flex items-center gap-3.5">
                         <div className={`w-10 h-10 rounded-xl ${bgCardLight} border ${borderColor} flex items-center justify-center text-xs font-bold text-amber-500 shrink-0 shadow-inner`}>
@@ -3765,6 +4344,7 @@ export default function IslamicDashboard() {
                   </motion.div>
                 ))}
             </div>
+            )}
           </section>
         )}
 
@@ -3781,7 +4361,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3813,17 +4393,31 @@ export default function IslamicDashboard() {
               </div>
             </div>
 
+            {parahs.filter((juz) => {
+              const term = searchTerm.trim().toLowerCase();
+              if (!term) return true;
+              const digits = term.replace(/[^0-9]/g, '');
+              if (digits && /(parah|juz|پار)/.test(term)) return juz === Number(digits);
+              return String(juz).includes(term);
+            }).length === 0 ? (
+              <div className={`py-20 text-center text-xs sm:text-sm ${textMuted} font-bold`} dir="ltr">
+                No Parah found. 1 se 30 tak ka number likhein, maslan "Parah 2".
+              </div>
+            ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4" dir="ltr">
               {parahs
                 .filter((juz) => {
-                  if (!searchTerm.trim()) return true;
-                  return String(juz).includes(searchTerm.trim());
+                  const term = searchTerm.trim().toLowerCase();
+                  if (!term) return true;
+                  const digits = term.replace(/[^0-9]/g, '');
+                  if (digits && /(parah|juz|پار)/.test(term)) return juz === Number(digits);
+                  return String(juz).includes(term);
                 })
                 .map((juz) => (
                 <motion.div
                   key={juz}
                   whileHover={{ y: -4 }}
-                  className={`relative group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 text-center overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg aspect-square flex flex-col justify-between`}
+                  className={`relative group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 text-center overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg min-h-[180px] flex flex-col justify-between`}
                 >
                   <div className="mx-auto w-14 h-14 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl font-bold text-amber-500 shadow-inner">
                     {juz}
@@ -3859,6 +4453,524 @@ export default function IslamicDashboard() {
                 </motion.div>
               ))}
             </div>
+            )}
+          </section>
+        )}
+
+        {/* DAILY ADHKAR SECTION */}
+        {activeTab === 'adhkar' && (
+          <section className="py-6 max-w-3xl mx-auto">
+            <div className="flex justify-start mb-5" dir="ltr">
+              <button onClick={() => changeTab('dashboard')} className={`inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}>
+                <ArrowLeft className="w-3.5 h-3.5 text-amber-500" /> Back to Dashboard
+              </button>
+            </div>
+            <h2 className={`text-xl sm:text-3xl font-bold ${textColor} mb-1`} dir="ltr">Daily Adhkar — صبح و شام کے اذکار</h2>
+            <p className={`text-xs ${textMuted} mb-5`} dir="ltr">Har zikr par tap karke gintee mukammal karein. Hawala har dua ke neeche diya hai.</p>
+            <div className="flex gap-2 mb-5" dir="ltr">
+              {[
+                { id: 'morning', label: '☀️ Morning / صبح' },
+                { id: 'evening', label: '🌙 Evening / شام' },
+              ].map((t) => (
+                <button
+                  key={t.id}
+                  onClick={() => setAdhkarTab(t.id)}
+                  className={`flex-1 min-h-[48px] rounded-xl border text-sm font-bold cursor-pointer transition ${adhkarTab === t.id ? 'bg-amber-500 text-white border-amber-500' : `${bgCardLight} ${borderColor} ${textColor}`}`}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </div>
+            <div className="space-y-4">
+              {ADHKAR[adhkarTab].map((dua, idx) => {
+                const key = `${adhkarTab}-${idx}`;
+                const done = adhkarCounts[key] || 0;
+                const complete = done >= dua.count;
+                return (
+                  <div key={key} className={`rounded-2xl border ${complete ? 'border-emerald-500/60' : borderColor} ${bgCard} p-5 shadow-sm`}>
+                    <p className={`font-arabic text-xl sm:text-2xl font-bold leading-[2.2] text-right ${textColor}`} dir="rtl">{dua.arabic}</p>
+                    <p className={`font-arabic text-sm sm:text-base leading-[2] text-right mt-3 ${textMuted}`} dir="rtl">{dua.urdu}</p>
+                    <div className="flex items-center justify-between gap-3 mt-4 flex-wrap" dir="ltr">
+                      <span className={`text-[11px] font-bold ${textMuted}`} dir="rtl">{dua.source}</span>
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={() => setAdhkarCounts((prev) => ({ ...prev, [key]: 0 }))}
+                          aria-label="Reset counter"
+                          className={`min-w-[44px] min-h-[44px] rounded-xl ${bgCardLight} border ${borderColor} text-xs font-bold cursor-pointer`}
+                        >
+                          Reset
+                        </button>
+                        <button
+                          onClick={() => {
+                            if (complete) return;
+                            triggerHapticFeedback();
+                            setAdhkarCounts((prev) => ({ ...prev, [key]: Math.min(dua.count, (prev[key] || 0) + 1) }));
+                          }}
+                          className={`min-h-[48px] px-5 rounded-xl text-sm font-bold cursor-pointer transition ${complete ? 'bg-emerald-500 text-white' : 'bg-amber-500 text-white hover:bg-amber-400'}`}
+                        >
+                          {complete ? 'Mukammal ✓' : `${done} / ${dua.count} — Tap`}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        )}
+
+        {/* KHATAM / READING PROGRESS SECTION */}
+        {activeTab === 'progress' && (
+          <section className="py-6 max-w-3xl mx-auto" dir="ltr">
+            <div className="flex justify-start mb-5">
+              <button onClick={() => changeTab('dashboard')} className={`inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}>
+                <ArrowLeft className="w-3.5 h-3.5 text-amber-500" /> Back to Dashboard
+              </button>
+            </div>
+            <h2 className={`text-xl sm:text-3xl font-bold ${textColor} mb-1`}>Khatam Tracker — ختمِ قرآن</h2>
+            <p className={`text-xs ${textMuted} mb-5`}>Jo parah parh liya, us par tap karke tick kar dein. Progress isi phone/browser mein save rehta hai.</p>
+            <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 sm:p-6 shadow-sm mb-5`}>
+              <div className="flex items-center justify-between mb-2">
+                <span className={`text-sm font-bold ${textColor}`}>{completedParahs.length} / 30 Parahs</span>
+                <span className="text-sm font-bold text-amber-500">{Math.round((completedParahs.length / 30) * 100)}%</span>
+              </div>
+              <div className={`h-3 rounded-full ${bgCardLight} border ${borderColor} overflow-hidden`}>
+                <div className="h-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all duration-500" style={{ width: `${(completedParahs.length / 30) * 100}%` }} />
+              </div>
+              {lastRead && (
+                <p className={`text-xs ${textMuted} mt-3`}>
+                  Last read: <span className="font-bold text-amber-500">{lastRead.type === 'parah' ? `Parah ${lastRead.id}` : `Surah ${lastRead.id}`}</span>
+                  {' '}— <button onClick={() => handleReadText(lastRead.id, lastRead.type, false)} className="font-bold text-amber-500 underline cursor-pointer">wahi se jaari rakhein</button>
+                </p>
+              )}
+              {completedParahs.length === 30 && (
+                <p className="text-sm font-bold text-emerald-500 mt-3">🎉 MashaAllah! Khatam mukammal — Allah qabool farmaye.</p>
+              )}
+            </div>
+            <div className="grid grid-cols-5 sm:grid-cols-6 gap-2.5">
+              {parahs.map((parah) => {
+                const done = completedParahs.includes(parah);
+                return (
+                  <button
+                    key={parah}
+                    onClick={() => toggleKhatamParah(parah)}
+                    aria-pressed={done}
+                    aria-label={`Parah ${parah}${done ? ' completed' : ''}`}
+                    className={`min-h-[56px] rounded-xl border text-sm font-bold cursor-pointer transition ${done ? 'bg-emerald-500 text-white border-emerald-500' : `${bgCardLight} ${borderColor} ${textColor} hover:border-amber-500/50`}`}
+                  >
+                    {done ? '✓ ' : ''}{parah}
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              onClick={() => {
+                setCompletedParahs([]);
+                try { localStorage.removeItem('quran_khatam_parahs'); } catch (e) {}
+                showToast('Khatam tracker reset ho gaya');
+              }}
+              className={`mt-5 px-4 min-h-[44px] rounded-xl ${bgCardLight} border ${borderColor} text-xs font-bold text-red-500 cursor-pointer`}
+            >
+              Naya Khatam Shuru Karein (Reset)
+            </button>
+          </section>
+        )}
+
+        {/* ZAKAT CALCULATOR SECTION */}
+        {activeTab === 'zakat' && (() => {
+          const num = (v) => Number(v) || 0;
+          const goldValue = num(zakatInputs.goldGrams) * num(zakatInputs.goldPrice);
+          const silverValue = num(zakatInputs.silverGrams) * num(zakatInputs.silverPrice);
+          const totalAssets = num(zakatInputs.cash) + goldValue + silverValue + num(zakatInputs.business);
+          const zakatable = Math.max(0, totalAssets - num(zakatInputs.debts));
+          const nisabGold = num(zakatInputs.goldPrice) > 0 ? 87.48 * num(zakatInputs.goldPrice) : null;
+          const nisabSilver = num(zakatInputs.silverPrice) > 0 ? 612.36 * num(zakatInputs.silverPrice) : null;
+          const nisab = nisabSilver !== null && nisabGold !== null ? Math.min(nisabSilver, nisabGold) : nisabSilver ?? nisabGold;
+          const zakatDue = nisab !== null && zakatable >= nisab ? zakatable * 0.025 : 0;
+          const fields = [
+            { key: 'cash', label: 'Cash / Bank balance (Rs)' },
+            { key: 'goldGrams', label: 'Sona — wazan (gram)' },
+            { key: 'goldPrice', label: 'Sone ki qeemat (Rs per gram)' },
+            { key: 'silverGrams', label: 'Chandi — wazan (gram)' },
+            { key: 'silverPrice', label: 'Chandi ki qeemat (Rs per gram)' },
+            { key: 'business', label: 'Karobari maal / assets (Rs)' },
+            { key: 'debts', label: 'Qarz jo dena hai (Rs) — minus hoga' },
+          ];
+          return (
+            <section className="py-6 max-w-2xl mx-auto" dir="ltr">
+              <div className="flex justify-start mb-5">
+                <button onClick={() => changeTab('dashboard')} className={`inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}>
+                  <ArrowLeft className="w-3.5 h-3.5 text-amber-500" /> Back to Dashboard
+                </button>
+              </div>
+              <h2 className={`text-xl sm:text-3xl font-bold ${textColor} mb-1`}>Zakat Calculator — زکوٰۃ</h2>
+              <p className={`text-xs ${textMuted} mb-5`}>
+                Nisab: sona 87.48 gram (7.5 tola) ya chandi 612.36 gram (52.5 tola) ki qeemat.
+                Jo maal nisab se zyada ho aur us par saal guzar jaye, us par 2.5% zakat hai.
+              </p>
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 sm:p-6 shadow-sm space-y-4`}>
+                {fields.map((f) => (
+                  <label key={f.key} className="block">
+                    <span className={`text-xs font-bold ${textMuted} block mb-1.5`}>{f.label}</span>
+                    <input
+                      type="number"
+                      min="0"
+                      inputMode="decimal"
+                      value={zakatInputs[f.key]}
+                      onChange={(e) => setZakatInputs((prev) => ({ ...prev, [f.key]: e.target.value }))}
+                      placeholder="0"
+                      className={`w-full h-12 rounded-xl ${bgCardLight} border ${borderColor} ${textColor} px-4 text-sm font-bold outline-none focus:border-amber-500`}
+                    />
+                  </label>
+                ))}
+                <div className={`rounded-xl ${bgCardLight} border ${borderColor} p-4 space-y-1.5 text-sm`}>
+                  <p className={textMuted}>Kul maal: <span className={`font-bold ${textColor}`}>Rs {totalAssets.toLocaleString()}</span></p>
+                  <p className={textMuted}>Qarz ke baad zakat wala maal: <span className={`font-bold ${textColor}`}>Rs {zakatable.toLocaleString()}</span></p>
+                  <p className={textMuted}>
+                    Nisab: {nisab !== null ? <span className={`font-bold ${textColor}`}>Rs {Math.round(nisab).toLocaleString()}</span> : <span className="font-bold text-amber-500">sona ya chandi ki qeemat likhein</span>}
+                  </p>
+                  <p className="text-base pt-1">
+                    {nisab === null ? (
+                      <span className="font-bold text-amber-500">Nisab maloom karne ke liye sone/chandi ki aaj ki qeemat likhein.</span>
+                    ) : zakatable >= nisab ? (
+                      <span className="font-bold text-emerald-500">Aap ki zakat: Rs {Math.round(zakatDue).toLocaleString()} (2.5%)</span>
+                    ) : (
+                      <span className={`font-bold ${textColor}`}>Maal nisab se kam hai — is par zakat farz nahi.</span>
+                    )}
+                  </p>
+                </div>
+                <p className={`text-[11px] leading-relaxed ${textMuted}`}>
+                  Note: Ye sirf rehnumai ke liye hisaab hai. Zakat ke masail (maslan zevar, karobari maal, qarz ki tafseel)
+                  ke liye apne muqami mufti/aalim se tasdeeq zaroor karein.
+                </p>
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* RAMADAN SECTION */}
+        {activeTab === 'ramadan' && (() => {
+          const info = daysUntilRamadan();
+          const hijri = info?.hijri || getHijriParts(new Date());
+          const hijriYear = hijri?.year || 1448;
+          const yearFasting = fastingDays[hijriYear] || {};
+          const fastedCount = Object.values(yearFasting).filter((v) => v === 'fasted').length;
+          const qazaCount = Object.values(yearFasting).filter((v) => v === 'missed').length;
+          const monthGrid = buildHijriMonth();
+          // Sehri (Fajr) / Iftar (Maghrib) countdown from today's prayer times
+          let sehriIftar = null;
+          if (prayerTimes) {
+            const toDate = (t) => {
+              const [h, m] = String(t || '').trim().split(' ')[0].split(':').map(Number);
+              const d = new Date(nowTick);
+              d.setHours(h || 0, m || 0, 0, 0);
+              return d;
+            };
+            const fajr = toDate(prayerTimes.Fajr);
+            const maghrib = toDate(prayerTimes.Maghrib);
+            if (nowTick < fajr) sehriIftar = { label: 'Sehri khatam (Fajr)', at: fajr, mins: Math.round((fajr - nowTick) / 60000) };
+            else if (nowTick < maghrib) sehriIftar = { label: 'Iftar (Maghrib)', at: maghrib, mins: Math.round((maghrib - nowTick) / 60000) };
+            else {
+              const tomorrowFajr = new Date(fajr.getTime() + 24 * 60 * 60000);
+              sehriIftar = { label: 'Kal ki Sehri khatam (Fajr)', at: tomorrowFajr, mins: Math.round((tomorrowFajr - nowTick) / 60000) };
+            }
+          }
+          const countdownText = sehriIftar
+            ? sehriIftar.mins >= 60
+              ? `${Math.floor(sehriIftar.mins / 60)} ghante ${sehriIftar.mins % 60} minute`
+              : `${sehriIftar.mins} minute`
+            : '';
+          return (
+            <section className="py-6 max-w-3xl mx-auto" dir="ltr">
+              <div className="flex justify-start mb-5">
+                <button onClick={() => changeTab('dashboard')} className={`inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}>
+                  <ArrowLeft className="w-3.5 h-3.5 text-amber-500" /> Back to Dashboard
+                </button>
+              </div>
+
+              <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-6 sm:p-8 mb-6 shadow-xl text-center`}>
+                <MoonStar className="w-10 h-10 text-amber-500 mx-auto mb-2" />
+                <h2 className="font-arabic text-3xl sm:text-4xl font-bold text-amber-600" dir="rtl">رمضان المبارک</h2>
+                <p className={`text-sm font-bold ${textColor} mt-2`}>
+                  {info?.inRamadan
+                    ? `Aaj ${hijri.day} Ramadan ${hijriYear} AH hai — Ramadan Mubarak!`
+                    : info?.days !== null && info?.days !== undefined
+                    ? `Ramadan mein taqreeban ${info.days} din baqi hain`
+                    : 'Ramadan ki tayyari karein'}
+                </p>
+                <p className={`text-[11px] ${textMuted} mt-1`}>
+                  Aaj ki Hijri tareekh: {hijri ? `${hijri.day} ${HIJRI_MONTHS[hijri.month - 1]} ${hijri.year} AH` : '—'}
+                  {' '}(Hijri calendar se hisaab — chand dekhne se ek din ka farq mumkin hai)
+                </p>
+                {sehriIftar && (
+                  <div className="mt-4 inline-flex flex-col items-center gap-1 px-5 py-3 rounded-2xl bg-amber-500/15 border border-amber-500/40">
+                    <span className="text-xs font-bold text-amber-600">
+                      {sehriIftar.label}: {formatTo12Hour(`${String(sehriIftar.at.getHours()).padStart(2, '0')}:${String(sehriIftar.at.getMinutes()).padStart(2, '0')}`)} ({selectedCityObj.city})
+                    </span>
+                    <span className={`text-lg font-bold ${textColor}`}>{countdownText} baqi</span>
+                  </div>
+                )}
+                {prayerTimes && (
+                  <p className={`text-xs ${textMuted} mt-3`}>
+                    Aaj — Sehri khatam (Fajr): <span className="font-bold text-amber-500">{formatTo12Hour(prayerTimes.Fajr)}</span>
+                    {' • '}Iftar (Maghrib): <span className="font-bold text-amber-500">{formatTo12Hour(prayerTimes.Maghrib)}</span>
+                  </p>
+                )}
+              </div>
+
+              {/* Hijri month calendar */}
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 shadow-sm mb-5`}>
+                <h3 className={`text-sm font-bold ${textColor} mb-3`}>
+                  Hijri Calendar — {hijri ? `${HIJRI_MONTHS[hijri.month - 1]} ${hijri.year} AH` : ''}
+                </h3>
+                <div className="grid grid-cols-7 gap-1.5">
+                  {monthGrid.days.map(({ gregorian, hijriDay, isToday }) => {
+                    const isQadrNight = hijri?.month === 9 && hijriDay >= 21 && hijriDay % 2 === 1;
+                    return (
+                      <div
+                        key={hijriDay}
+                        className={`rounded-lg border p-1.5 text-center ${isToday ? 'bg-amber-500 text-white border-amber-500' : isQadrNight ? 'border-amber-500/60 bg-amber-500/10' : `${bgCardLight} ${borderColor}`}`}
+                        title={isQadrNight ? 'Laylatul Qadr ki mumkinah raat (taaq raat)' : ''}
+                      >
+                        <div className="text-sm font-bold">{hijriDay}</div>
+                        <div className={`text-[9px] ${isToday ? 'text-white/80' : textMuted}`}>
+                          {gregorian.getDate()}/{gregorian.getMonth() + 1}
+                        </div>
+                        {isQadrNight && <div className="text-[9px]">🌙</div>}
+                      </div>
+                    );
+                  })}
+                </div>
+                {hijri?.month === 9 && (
+                  <p className={`text-[11px] ${textMuted} mt-2`}>🌙 = Laylatul Qadr ki mumkinah taaq raatein (21, 23, 25, 27, 29)</p>
+                )}
+              </div>
+
+              {/* Fasting tracker */}
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 shadow-sm mb-5`}>
+                <h3 className={`text-sm font-bold ${textColor} mb-1`}>Roza Tracker — Ramadan {hijriYear} AH</h3>
+                <p className={`text-[11px] ${textMuted} mb-3`}>
+                  Din par tap karein: pehli tap = roza rakha ✓, dusri tap = chhoota (qaza), teesri tap = saaf.
+                  {' '}Rakhay: <span className="font-bold text-emerald-500">{fastedCount}</span>
+                  {' • '}Qaza baqi: <span className="font-bold text-red-500">{qazaCount}</span>
+                </p>
+                <div className="grid grid-cols-5 sm:grid-cols-6 gap-2">
+                  {Array.from({ length: 30 }, (_, i) => i + 1).map((day) => {
+                    const status = yearFasting[day];
+                    const isQadr = day >= 21 && day % 2 === 1;
+                    return (
+                      <button
+                        key={day}
+                        onClick={() => cycleFastingDay(hijriYear, day)}
+                        aria-label={`Ramadan day ${day}${status ? ` ${status}` : ''}`}
+                        className={`min-h-[52px] rounded-xl border text-sm font-bold cursor-pointer transition ${
+                          status === 'fasted'
+                            ? 'bg-emerald-500 text-white border-emerald-500'
+                            : status === 'missed'
+                            ? 'bg-red-500/15 text-red-500 border-red-500/50'
+                            : `${bgCardLight} ${isQadr ? 'border-amber-500/60' : borderColor} ${textColor}`
+                        }`}
+                      >
+                        {status === 'fasted' ? '✓ ' : status === 'missed' ? '✗ ' : ''}{day}
+                        {isQadr && <span className="block text-[9px]">🌙 Qadr?</span>}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Taraweeh counter */}
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 shadow-sm mb-5`}>
+                <h3 className={`text-sm font-bold ${textColor} mb-3`}>Taraweeh Counter — آج کی رات</h3>
+                <div className="flex items-center justify-between gap-3 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    {[8, 20].map((t) => (
+                      <button
+                        key={t}
+                        onClick={() => updateTaraweeh({ target: t })}
+                        className={`min-h-[44px] px-4 rounded-xl border text-xs font-bold cursor-pointer ${taraweeh.target === t ? 'bg-amber-500 text-white border-amber-500' : `${bgCardLight} ${borderColor} ${textColor}`}`}
+                      >
+                        {t} Rakat
+                      </button>
+                    ))}
+                  </div>
+                  <span className={`text-2xl font-bold ${textColor}`}>{taraweeh.rakah} / {taraweeh.target}</span>
+                </div>
+                <div className={`h-3 rounded-full ${bgCardLight} border ${borderColor} overflow-hidden mt-3`}>
+                  <div className="h-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all" style={{ width: `${Math.min(100, (taraweeh.rakah / taraweeh.target) * 100)}%` }} />
+                </div>
+                <div className="flex gap-2 mt-4 flex-wrap">
+                  <button
+                    onClick={() => updateTaraweeh({ rakah: Math.min(taraweeh.target, taraweeh.rakah + 2) })}
+                    className="flex-1 min-h-[48px] rounded-xl bg-amber-500 text-white text-sm font-bold cursor-pointer hover:bg-amber-400 transition"
+                  >
+                    +2 Rakat parh li
+                  </button>
+                  <button
+                    onClick={() => updateTaraweeh({ rakah: 0, checklist: {} })}
+                    className={`min-h-[48px] px-4 rounded-xl ${bgCardLight} border ${borderColor} text-xs font-bold cursor-pointer`}
+                  >
+                    Reset
+                  </button>
+                </div>
+                <div className="grid grid-cols-2 gap-2 mt-4">
+                  {[
+                    { id: 'isha', label: 'Isha jamaat se' },
+                    { id: 'taraweeh', label: 'Taraweeh mukammal' },
+                    { id: 'witr', label: 'Witr' },
+                    { id: 'dua', label: 'Raat ki dua / Tahajjud' },
+                  ].map((item) => {
+                    const checked = !!taraweeh.checklist?.[item.id];
+                    return (
+                      <button
+                        key={item.id}
+                        onClick={() => updateTaraweeh({ checklist: { ...(taraweeh.checklist || {}), [item.id]: !checked } })}
+                        aria-pressed={checked}
+                        className={`min-h-[48px] rounded-xl border text-xs font-bold cursor-pointer transition ${checked ? 'bg-emerald-500 text-white border-emerald-500' : `${bgCardLight} ${borderColor} ${textColor}`}`}
+                      >
+                        {checked ? '✓ ' : ''}{item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Ramadan duas */}
+              <div className="space-y-4 mb-5">
+                {RAMADAN_DUAS.map((dua) => (
+                  <div key={dua.title} className={`rounded-2xl border ${bgCard} ${borderColor} p-5 shadow-sm`}>
+                    <h3 className="font-arabic text-base font-bold text-amber-600 text-right mb-2" dir="rtl">{dua.title}</h3>
+                    {dua.arabic && (
+                      <p className={`font-arabic text-xl sm:text-2xl font-bold leading-[2.2] text-right ${textColor}`} dir="rtl">{dua.arabic}</p>
+                    )}
+                    <p className={`font-arabic text-sm leading-[2] text-right mt-2 ${textMuted}`} dir="rtl">{dua.urdu}</p>
+                    <p className={`text-[11px] font-bold ${textMuted} mt-2 text-right`} dir="rtl">{dua.source}</p>
+                  </div>
+                ))}
+              </div>
+
+              {/* Quick links */}
+              <div className="grid grid-cols-2 gap-3 mb-5">
+                <button onClick={() => changeTab('progress')} className={`min-h-[52px] rounded-2xl border ${bgCard} ${borderColor} ${textColor} text-sm font-bold cursor-pointer hover:border-amber-500/50 transition`}>
+                  📖 Khatam Plan (1 Parah / din)
+                </button>
+                <button onClick={() => changeTab('zakat')} className={`min-h-[52px] rounded-2xl border ${bgCard} ${borderColor} ${textColor} text-sm font-bold cursor-pointer hover:border-amber-500/50 transition`}>
+                  💰 Zakat Calculator
+                </button>
+              </div>
+
+              {/* Timetable */}
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-5 shadow-sm`}>
+                <div className="flex items-center justify-between gap-3 flex-wrap mb-3">
+                  <h3 className={`text-sm font-bold ${textColor}`}>Ramadan Timetable — {selectedCityObj.city}</h3>
+                  <button
+                    onClick={fetchRamadanTimetable}
+                    disabled={ramadanLoading}
+                    className="min-h-[44px] px-4 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer hover:bg-amber-400 transition disabled:opacity-60"
+                  >
+                    {ramadanLoading ? 'Load ho raha hai…' : ramadanTimetable ? 'Dobara Load Karein' : 'Timetable Load Karein'}
+                  </button>
+                </div>
+                <p className={`text-[11px] ${textMuted} mb-3`}>
+                  Sehri = Fajr ka waqt, Iftar = Maghrib ka waqt. Sheher dashboard ke Prayer Alarm se badlein.
+                  Tareekhein Hijri calendar ke hisaab se hain — chand nazar aane par ek din ka farq ho sakta hai.
+                </p>
+                {ramadanTimetable && ramadanTimetable.length > 0 ? (
+                  <div className="overflow-x-auto -mx-1 px-1">
+                    <table className="w-full text-xs sm:text-sm">
+                      <thead>
+                        <tr className={textMuted}>
+                          <th className="text-left py-2 pr-2 font-bold">Ramadan</th>
+                          <th className="text-left py-2 pr-2 font-bold">Date</th>
+                          <th className="text-left py-2 pr-2 font-bold">Sehri (Fajr)</th>
+                          <th className="text-left py-2 font-bold">Iftar (Maghrib)</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {ramadanTimetable.map((day) => {
+                          const hijriDay = Number(day.date.hijri.day);
+                          const isQadr = hijriDay >= 21 && hijriDay % 2 === 1;
+                          const isTodayRow = info?.inRamadan && hijriDay === hijri.day;
+                          return (
+                            <tr key={hijriDay} className={`border-t ${borderColor} ${isTodayRow ? 'bg-amber-500/15 font-bold' : ''}`}>
+                              <td className="py-2 pr-2">{hijriDay}{isQadr ? ' 🌙' : ''}</td>
+                              <td className="py-2 pr-2">{day.date.gregorian.day} {day.date.gregorian.month.en}</td>
+                              <td className="py-2 pr-2">{formatTo12Hour(day.timings.Fajr)}</td>
+                              <td className="py-2">{formatTo12Hour(day.timings.Maghrib)}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                ) : (
+                  <p className={`text-xs ${textMuted}`}>Upar wala button dabayein — {selectedCityObj.city} ke 30 din ke auqat aa jayenge.</p>
+                )}
+              </div>
+            </section>
+          );
+        })()}
+
+        {/* BOOKMARKS SECTION */}
+        {activeTab === 'bookmarks' && (
+          <section className="py-6 max-w-3xl mx-auto" dir="ltr">
+            <div className="flex justify-start mb-5">
+              <button
+                onClick={() => changeTab('dashboard')}
+                className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}
+              >
+                <ArrowLeft className="w-3.5 h-3.5 text-amber-500" />
+                Back to Dashboard
+              </button>
+            </div>
+            <h2 className={`text-xl sm:text-3xl font-bold ${textColor} mb-1`}>My Bookmarks</h2>
+            <p className={`text-xs ${textMuted} mb-6`}>Saved ayat — tap karein to seedha usi ayat par khul jayegi.</p>
+            {bookmarks.length === 0 ? (
+              <div className={`rounded-2xl border ${bgCard} ${borderColor} p-10 text-center space-y-3`}>
+                <Bookmark className="w-8 h-8 text-amber-500 mx-auto" />
+                <p className={`text-sm font-bold ${textColor}`}>Abhi koi bookmark nahi hai</p>
+                <p className={`text-xs ${textMuted}`}>
+                  Urdu Translation mein koi surah kholein aur ayat ke upar "Bookmark" dabayein — wo yahan save ho jayegi.
+                </p>
+                <button
+                  onClick={() => changeTab('translation')}
+                  className="px-4 py-2 rounded-xl bg-amber-500 text-white text-xs font-bold hover:bg-amber-400 transition cursor-pointer"
+                >
+                  Urdu Translation kholein
+                </button>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {bookmarks.map((b) => (
+                  <div
+                    key={`${b.surahNumber}-${b.ayahNumber}`}
+                    className={`rounded-2xl border ${bgCard} ${borderColor} ${textColor} p-4 flex items-center justify-between gap-3 shadow-sm`}
+                  >
+                    <button
+                      onClick={() => handleReadText(b.surahNumber, 'surah', true, b.ayahNumber)}
+                      className="flex items-center gap-3 text-left cursor-pointer flex-1 min-w-0"
+                    >
+                      <span className="w-10 h-10 rounded-xl bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-xs font-bold text-amber-500 shrink-0">
+                        {b.surahNumber}:{b.ayahNumber}
+                      </span>
+                      <span className="min-w-0">
+                        <span className={`block text-sm font-bold ${textColor} truncate`}>
+                          Surah {b.surahNumber} — Ayah {b.ayahNumber}
+                        </span>
+                        <span className={`block font-arabic text-sm ${textMuted} truncate`} dir="rtl">{b.surahName}</span>
+                      </span>
+                    </button>
+                    <button
+                      onClick={() => removeBookmark(b.surahNumber, b.ayahNumber)}
+                      aria-label="Remove bookmark"
+                      className={`px-3 py-2 rounded-xl ${bgCardLight} border ${borderColor} text-xs font-bold text-red-500 hover:bg-red-500/10 transition cursor-pointer shrink-0`}
+                    >
+                      Remove
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </section>
         )}
 
@@ -3875,7 +4987,7 @@ export default function IslamicDashboard() {
               </button>
             </div>
 
-            <div className={`rounded-2xl border bg-gradient-to-r ${isPistaTheme ? 'from-[#c5ddb8] to-[#e8f0e4]' : 'from-[#e5ddd0] to-[#faf8f5]'} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
+            <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-8 mb-6 shadow-2xl relative overflow-hidden text-center`}>
               <div className="absolute right-0 top-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none" />
               <div className="relative z-10 max-w-xl mx-auto space-y-3">
                 <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-600 text-[10px] font-bold uppercase tracking-widest">
@@ -3922,7 +5034,7 @@ export default function IslamicDashboard() {
                   initial={{ opacity: 0, y: 15 }}
                   animate={{ opacity: 1, y: 0 }}
                   whileHover={{ y: -4 }}
-                  className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 relative overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg aspect-square flex flex-col justify-between`}
+                  className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-5 relative overflow-hidden hover:border-amber-500/50 hover:shadow-2xl transition-all shadow-lg min-h-[180px] flex flex-col justify-between`}
                 >
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-3.5">
@@ -3959,45 +5071,37 @@ export default function IslamicDashboard() {
       </main>
 
       {/* MOBILE BOTTOM NAVBAR */}
-      <nav className={`lg:hidden fixed bottom-3 left-3 right-3 z-40 ${bgCard}/95 ${borderColor} backdrop-blur-2xl border rounded-2xl p-2.5 shadow-2xl flex items-center justify-around`}>
+      <nav
+        aria-label="Main navigation"
+        className={`lg:hidden fixed bottom-3 left-3 right-3 z-40 ${bgCard}/95 ${borderColor} backdrop-blur-2xl border rounded-2xl p-2 shadow-2xl flex items-center justify-around`}
+        dir="ltr"
+      >
+        {[
+          { id: 'dashboard', label: 'Home', Icon: Home },
+          { id: 'surahs', label: 'Surahs', Icon: BookMarked },
+          { id: 'ramadan', label: 'Ramadan', Icon: MoonStar },
+          { id: 'bookmarks', label: 'Saved', Icon: BookmarkCheck },
+        ].map(({ id, label, Icon }) => (
+          <button
+            key={id}
+            onClick={() => changeTab(id)}
+            aria-label={`${label} tab`}
+            aria-current={activeTab === id ? 'page' : undefined}
+            className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] px-2 rounded-xl transition cursor-pointer ${
+              activeTab === id ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted}`
+            }`}
+          >
+            <Icon className="w-5 h-5" />
+            <span className="text-[10px] font-bold mt-0.5">{label}</span>
+          </button>
+        ))}
         <button
-          onClick={() => changeTab('dashboard')}
-          aria-label="Dashboard Tab"
-          className={`flex flex-col items-center justify-center w-12 h-12 rounded-xl transition cursor-pointer ${
-            activeTab === 'dashboard' ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted} hover:${textColor}`
-          }`}
+          onClick={() => setIsSidebarOpen(true)}
+          aria-label="More options menu"
+          className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] px-2 rounded-xl transition cursor-pointer ${textMuted}`}
         >
-          <Home className="w-5 h-5" />
-        </button>
-
-        <button
-          onClick={() => changeTab('surahs')}
-          aria-label="Surahs Tab"
-          className={`flex flex-col items-center justify-center w-12 h-12 rounded-xl transition cursor-pointer ${
-            activeTab === 'surahs' ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted} hover:${textColor}`
-          }`}
-        >
-          <BookMarked className="w-5 h-5" />
-        </button>
-
-        <button
-          onClick={() => changeTab('namaz')}
-          aria-label="Namaz Tab"
-          className={`flex flex-col items-center justify-center w-12 h-12 rounded-xl transition cursor-pointer ${
-            activeTab === 'namaz' ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted} hover:${textColor}`
-          }`}
-        >
-          <PersonStanding className="w-5 h-5" />
-        </button>
-
-        <button
-          onClick={() => changeTab('qibla')}
-          aria-label="Qibla Finder Tab"
-          className={`flex flex-col items-center justify-center w-12 h-12 rounded-xl transition cursor-pointer ${
-            activeTab === 'qibla' ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted} hover:${textColor}`
-          }`}
-        >
-          <CompassIcon className="w-5 h-5" />
+          <Menu className="w-5 h-5" />
+          <span className="text-[10px] font-bold mt-0.5">More</span>
         </button>
       </nav>
 
@@ -4010,7 +5114,7 @@ export default function IslamicDashboard() {
             exit={{ opacity: 0, y: 30, scale: 0.95 }}
             className="fixed bottom-20 left-3 right-3 lg:bottom-4 lg:left-auto lg:right-6 lg:w-[400px] z-50"
           >
-            <div className={`rounded-2xl border ${bgCard}/95 ${borderColor} ${textColor} backdrop-blur-2xl shadow-2xl p-4 space-y-3`}>
+            <div className={`rounded-2xl border ${bgCard}/95 ${borderColor} ${textColor} backdrop-blur-2xl shadow-2xl p-4 space-y-3`} dir="ltr">
               <div className="flex items-center gap-3">
                 <div className="w-12 h-12 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 shadow-sm">
                   {isPlaying ? <AudioEqualizer /> : <Volume2 className="w-5 h-5 text-amber-500" />}
@@ -4026,7 +5130,7 @@ export default function IslamicDashboard() {
                       : `Surah ${playingId} Recitation`}
                   </p>
                   <p className={`text-[10px] font-bold ${textMuted} truncate mt-0.5`}>
-                    Mishary Rashid Alafasy
+                    {RECITERS.find((r) => r.id === reciter)?.label || 'Mishary Rashid Alafasy'}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
@@ -4107,13 +5211,13 @@ export default function IslamicDashboard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-xl flex items-center justify-center p-3 sm:p-6"
+            className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-xl flex items-center justify-center p-0 sm:p-6"
           >
             <motion.div
               initial={{ opacity: 0, y: 40, scale: 0.97 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 40, scale: 0.97 }}
-              className={`w-full max-w-5xl h-[94vh] rounded-2xl overflow-hidden border ${borderColor} shadow-2xl flex flex-col ${bgCard} ${textColor}`}
+              className={`w-full max-w-5xl h-full sm:h-[94vh] rounded-none sm:rounded-2xl overflow-hidden border ${borderColor} shadow-2xl flex flex-col ${bgCard} ${textColor}`}
             >
               <div className={`shrink-0 px-6 py-4 border-b flex items-center justify-between gap-2 ${borderColor} ${bgCardLight}`}>
                 <div className="flex items-center gap-3">
@@ -4143,7 +5247,62 @@ export default function IslamicDashboard() {
                       : ''}
                   </h3>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap justify-end" dir="ltr">
+                  {(selectedItem.type === 'surah' || selectedItem.type === 'parah') && (
+                    <>
+                      <div className="flex items-center gap-1">
+                        <button
+                          onClick={() => setFontSize((v) => Math.max(18, v - 2))}
+                          aria-label="Decrease Arabic font size"
+                          className={`min-w-[40px] min-h-[40px] px-2 rounded-xl ${bgCard} border ${borderColor} text-xs font-bold cursor-pointer`}
+                        >A-</button>
+                        <button
+                          onClick={() => setFontSize((v) => Math.min(42, v + 2))}
+                          aria-label="Increase Arabic font size"
+                          className={`min-w-[40px] min-h-[40px] px-2 rounded-xl ${bgCard} border ${borderColor} text-sm font-bold cursor-pointer`}
+                        >A+</button>
+                      </div>
+                      <button
+                        onClick={() => setRepeatAyah((v) => !v)}
+                        aria-label="Toggle verse repeat"
+                        aria-pressed={repeatAyah}
+                        className={`min-h-[40px] px-3 rounded-xl border text-xs font-bold cursor-pointer ${repeatAyah ? 'bg-amber-500 text-white border-amber-500' : `${bgCard} ${borderColor}`}`}
+                      >
+                        Repeat {repeatAyah ? 'On' : 'Off'}
+                      </button>
+                      <form
+                        className="flex items-center gap-1"
+                        onSubmit={(e) => {
+                          e.preventDefault();
+                          const n = Number(jumpAyahInput);
+                          if (!n || n < 1) return;
+                          const el =
+                            selectedItem.type === 'surah'
+                              ? document.getElementById(`ayah-${selectedItem.id}-${n}`)
+                              : document.querySelector(`[id$="-${n}"]`);
+                          if (el) {
+                            el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                            setCurrentActiveAyahNumber(n);
+                          } else {
+                            showToast('Ye ayat is reader mein nahi mili');
+                          }
+                        }}
+                      >
+                        <input
+                          type="number"
+                          min="1"
+                          value={jumpAyahInput}
+                          onChange={(e) => setJumpAyahInput(e.target.value)}
+                          placeholder="Ayah #"
+                          aria-label="Jump to ayah number"
+                          className={`w-20 h-10 rounded-xl ${bgCard} border ${borderColor} px-2 text-xs font-bold outline-none focus:border-amber-500`}
+                        />
+                        <button type="submit" className="min-h-[40px] px-3 rounded-xl bg-amber-500 text-white text-xs font-bold cursor-pointer">
+                          Go
+                        </button>
+                      </form>
+                    </>
+                  )}
                   <button
                     onClick={() => setSelectedItem(null)}
                     aria-label="Close Reader Modal"
@@ -4193,9 +5352,38 @@ export default function IslamicDashboard() {
                 {selectedItem.type === 'daily-quiz' && (
                   <div className="max-w-xl mx-auto space-y-6">
                     <div className={`p-8 rounded-2xl ${bgCardLight} border ${borderColor} shadow-2xl space-y-6 text-center`}>
-                      <span className="px-4 py-1.5 rounded-full bg-orange-500/20 text-orange-600 text-xs font-bold uppercase tracking-wider">
-                        Question {quizIndex + 1} of {QUIZ_POOL_SIZE}
+                      <span className="px-4 py-1.5 rounded-full bg-orange-500/20 text-orange-600 text-xs font-bold uppercase tracking-wider" dir="ltr">
+                        {quizFinished ? 'Quiz Complete' : `Question ${quizIndex + 1} of ${QUIZ_POOL_SIZE} • Score: ${quizScore}`}
                       </span>
+                      {quizFinished ? (
+                        <div className="space-y-4 py-4" dir="ltr">
+                          <Award className="w-12 h-12 text-amber-500 mx-auto" />
+                          <p className={`text-2xl font-bold ${textColor}`}>
+                            Score: {quizScore} / {QUIZ_POOL_SIZE}
+                          </p>
+                          <p className={`text-sm ${textMuted}`}>
+                            {quizScore === QUIZ_POOL_SIZE
+                              ? 'MashaAllah! Sab jawab durust.'
+                              : quizScore >= QUIZ_POOL_SIZE / 2
+                              ? 'Bohat khoob! Thodi aur practice karein.'
+                              : 'Koi baat nahi — dobara koshish karein, seekhna hi asal kamyabi hai.'}
+                          </p>
+                          <button
+                            onClick={() => {
+                              setQuizIndex(0);
+                              setQuizScore(0);
+                              setSelectedOption(null);
+                              setShowExplanation(false);
+                              setQuizFinished(false);
+                              setHasCompletedTodayQuiz(false);
+                            }}
+                            className="px-5 py-2.5 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-400 transition cursor-pointer"
+                          >
+                            Dobara Quiz Khelein
+                          </button>
+                        </div>
+                      ) : (
+                      <>
                       <h3 className={`font-arabic text-2xl sm:text-3xl font-bold ${textColor} leading-relaxed`} dir="rtl">
                         {BASE_QUESTIONS[quizIndex].question}
                       </h3>
@@ -4211,17 +5399,13 @@ export default function IslamicDashboard() {
                           return (
                             <button
                               key={idx}
-                              disabled={hasCompletedTodayQuiz}
+                              disabled={selectedOption !== null}
                               onClick={() => {
                                 setSelectedOption(idx);
                                 setShowExplanation(true);
-                                setHasCompletedTodayQuiz(true);
-                                const todayStr = new Date().toISOString().split('T')[0];
-                                localStorage.setItem('quran_quiz_progress', JSON.stringify({
-                                  completedIndex: quizIndex,
-                                  lastSelectedOption: idx,
-                                  lastAnsweredDate: todayStr
-                                }));
+                                if (idx === BASE_QUESTIONS[quizIndex].correct) {
+                                  setQuizScore((prev) => prev + 1);
+                                }
                               }}
                               className={`w-full p-4 rounded-xl border text-sm font-bold transition flex items-center justify-between cursor-pointer ${btnStyle}`}
                             >
@@ -4235,6 +5419,33 @@ export default function IslamicDashboard() {
                         <div className="mt-6 p-4 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs text-amber-600 font-medium leading-relaxed" dir="rtl">
                           {BASE_QUESTIONS[quizIndex].explanation}
                         </div>
+                      )}
+                      {selectedOption !== null && (
+                        <button
+                          onClick={() => {
+                            if (quizIndex + 1 >= QUIZ_POOL_SIZE) {
+                              setQuizFinished(true);
+                              setHasCompletedTodayQuiz(true);
+                              try {
+                                localStorage.setItem('quran_quiz_progress', JSON.stringify({
+                                  completedIndex: quizIndex,
+                                  score: quizScore,
+                                  lastAnsweredDate: new Date().toISOString().split('T')[0],
+                                }));
+                              } catch (e) {}
+                            } else {
+                              setQuizIndex(quizIndex + 1);
+                              setSelectedOption(null);
+                              setShowExplanation(false);
+                            }
+                          }}
+                          className="mt-4 px-6 py-3 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-400 transition cursor-pointer"
+                          dir="ltr"
+                        >
+                          {quizIndex + 1 >= QUIZ_POOL_SIZE ? 'Result Dekhein ✓' : 'Next Question →'}
+                        </button>
+                      )}
+                      </>
                       )}
                     </div>
                   </div>
@@ -4354,9 +5565,16 @@ export default function IslamicDashboard() {
                         <div className={`relative overflow-hidden rounded-2xl border ${borderColor} ${bgCardLight} ${textColor} p-6 sm:p-8 text-center mb-6 shadow-xl`}>
                           <p className={`font-arabic font-bold text-3xl sm:text-4xl ${textColor}`} dir="rtl">{surahData.name}</p>
                           <p className="text-xs font-bold text-amber-500 mt-2">{surahData.englishName}</p>
+                          {showTranslation && (
+                            <p className={`text-[11px] font-medium ${textMuted} mt-1`} dir="ltr">
+                              Urdu translation: Fateh Muhammad Jalandhari
+                            </p>
+                          )}
                         </div>
 
-                        {surahData.number !== 9 && (
+                        {surahData.number !== 9 &&
+                          surahData.number !== 1 &&
+                          surahData.ayahs?.[0]?.numberInSurah === 1 && (
                           <div className="text-center mb-8">
                             <p className={`font-arabic font-bold text-3xl sm:text-4xl ${textColor} leading-relaxed`} dir="rtl">
                               بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ
@@ -4373,6 +5591,7 @@ export default function IslamicDashboard() {
                               return (
                                 <motion.div
                                   key={ayah.number}
+                                  id={`ayah-${surahData.number}-${ayah.numberInSurah}`}
                                   initial={{ opacity: 0, y: 10 }}
                                   animate={{ opacity: 1, y: 0 }}
                                   className={`rounded-2xl border p-6 sm:p-8 relative shadow-md transition-all duration-300 ${
@@ -4386,8 +5605,33 @@ export default function IslamicDashboard() {
                                       onClick={() => saveBookmark(surahData.number, surahData.name, ayah.numberInSurah)}
                                       className={`text-xs font-bold ${textColor} hover:text-amber-500 flex items-center gap-1.5 ${bgCard} px-3 py-1.5 rounded-xl border ${borderColor} transition cursor-pointer`}
                                     >
-                                      <Bookmark className="w-3.5 h-3.5 text-amber-500" />
-                                      Bookmark
+                                      {isBookmarked(surahData.number, ayah.numberInSurah) ? (
+                                        <BookmarkCheck className="w-3.5 h-3.5 text-amber-500" />
+                                      ) : (
+                                        <Bookmark className="w-3.5 h-3.5 text-amber-500" />
+                                      )}
+                                      {isBookmarked(surahData.number, ayah.numberInSurah) ? 'Bookmarked ✓' : 'Bookmark'}
+                                    </button>
+                                    <button
+                                      onClick={() => handlePlayVerse(ayah)}
+                                      aria-label={`Play ayah ${ayah.numberInSurah}`}
+                                      className={`text-xs font-bold ${textColor} hover:text-amber-500 flex items-center gap-1.5 ${bgCard} px-3 py-1.5 rounded-xl border ${borderColor} transition cursor-pointer min-h-[36px]`}
+                                    >
+                                      <Play className="w-3.5 h-3.5 text-amber-500" /> Listen
+                                    </button>
+                                    <button
+                                      onClick={() => copyVerse(surahData, ayah)}
+                                      aria-label={`Copy ayah ${ayah.numberInSurah}`}
+                                      className={`text-xs font-bold ${textColor} hover:text-amber-500 flex items-center gap-1.5 ${bgCard} px-3 py-1.5 rounded-xl border ${borderColor} transition cursor-pointer min-h-[36px]`}
+                                    >
+                                      Copy
+                                    </button>
+                                    <button
+                                      onClick={() => shareVerse(surahData, ayah)}
+                                      aria-label={`Share ayah ${ayah.numberInSurah}`}
+                                      className={`text-xs font-bold ${textColor} hover:text-amber-500 flex items-center gap-1.5 ${bgCard} px-3 py-1.5 rounded-xl border ${borderColor} transition cursor-pointer min-h-[36px]`}
+                                    >
+                                      Share
                                     </button>
                                     <div className={`flex-1 h-px ${borderColor}`} />
                                     <span className={`w-8 h-8 rounded-xl border flex items-center justify-center text-xs shrink-0 font-bold shadow-inner ${
@@ -4414,7 +5658,7 @@ export default function IslamicDashboard() {
                                 const cleanText = getCleanVerseText(ayah, surahData.number);
                                 const isAyahActive = currentActiveAyahNumber === ayah.numberInSurah;
                                 return (
-                                  <span key={ayah.number} className={`inline transition-colors ${isAyahActive ? 'text-amber-500 underline decoration-amber-500/50' : ''}`}>
+                                  <span key={ayah.number} id={`ayah-${surahData.number}-${ayah.numberInSurah}`} className={`inline transition-colors ${isAyahActive ? 'text-amber-500 underline decoration-amber-500/50' : ''}`}>
                                     {cleanText}{' '}
                                     <span className={`inline-flex items-center justify-center px-2.5 py-0.5 rounded-full border text-xs font-bold font-sans mx-1 align-middle ${
                                       isAyahActive ? 'bg-amber-500 text-white border-amber-400' : 'border-amber-500/40 text-amber-500 bg-amber-500/10'
@@ -4434,6 +5678,21 @@ export default function IslamicDashboard() {
                 )}
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* TOAST */}
+      <AnimatePresence>
+        {toast && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[140] px-5 py-3 rounded-2xl bg-[#1a2e1a] text-white text-xs sm:text-sm font-bold shadow-2xl border border-amber-500/40 max-w-[92vw] text-center"
+            dir="ltr"
+          >
+            {toast}
           </motion.div>
         )}
       </AnimatePresence>
