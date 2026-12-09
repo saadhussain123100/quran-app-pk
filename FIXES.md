@@ -146,3 +146,60 @@ Zip khol kar files apne repo `quran-app-pk` mein daalo, phir:
   manifest — sab 200. 404 page styled hai.
 - Note: asal phone par layout aur Ramadan timetable ka data (internet
   se aata hai) tumhein deploy ke baad khud check karna hoga.
+
+---
+
+# Round 2 — Text Audit + 9.5 Features + Design (2026-12-09)
+
+## A) Har lafz ka audit (zair/zabar samait)
+Code mein likha hua har Arabic/Urdu deeni text check kiya:
+99 Names (99), Namaz/Wazu ki duayein, mood wali ayat (4), rozana ahadees (7),
+shifa ki ayat/duayein (7), subah/shaam azkar (12), Ramzan duayein (3),
+Islamic Q&A ke tamam topics, quiz ke sawal, tasbeeh azkar, Bismillah, hero text.
+
+Ghaltiyan mili aur theek ki:
+1. Azkar mein "لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ..." 10 martaba ke sath
+   hawala Sahih Muslim (2691) likha tha — wo hadith 100 martaba ki hai.
+   10 martaba subah/shaam ka hawala Jami at-Tirmidhi (3474) hai, theek kar diya.
+2. Quiz ke 2 sawal kamzor (zaeef) riwayaton par thay ("Yaseen Quran ka dil",
+   "Rahman Quran ki zeenat") — dono badal kar pakki maloomat walay sawal
+   laga diye (Ayat al-Kursi Baqarah 255; Rahman mein dohraai gayi ayat 31 martaba).
+3. Shifa walay page par "مجرب" aur "sab se muassar" jaisay daway naram kar
+   diye — ab sirf Quran/حدیث se makhuz duayein likha hai, ilaaj ka dawa nahi.
+4. About page par ghalat dawa tha ke tamam material kisi makhsoos maslak ki
+   tasdeeq shuda hai — hata kar asal sources likh diye. Qari ka naam bhi
+   theek kiya (Mishary Rashid Alafasy).
+5. Namaz ke tareeqay par saaf likh diya ke ye Hanafi tareeqay ke mutabiq hai.
+6. SEO mein jhooti rating (5 star, 100 ratings) lagi thi — hata di.
+7. Baqi tamam Arabic texts (99 Names, duayein, azkar, ayat ke tukray)
+   harf-ba-harf standard matn se milaye — durust paye gaye, koi tabdeeli nahi ki.
+8. Quran ka Arabic matn aur Urdu tarjuma API se aata hai:
+   quran-uthmani (Uthmani rasm) + ur.jalandhry (Fateh Muhammad Jalandhari),
+   dono endpoints test kiye, sahi hain. Code matn ko kaatta/badaltanahi —
+   sirf search ke liye aeraab hataye jate hain, display par asal matn rehta hai.
+
+## B) Naye features (9.5 ki taraf)
+1. English tarjuma (Saheeh International) — reader mein Urdu / English / Both
+   ka selector, choice save rehti hai.
+2. Har ayat par Tafsir button: Tafsir al-Muyassar (Arabic) + Tafsir Ibn Kathir
+   Abridged (English, Quran.com se) + Word-by-Word (har lafz ka English matlab).
+3. Verse Search: Urdu ya English tarjume mein lafz likh kar ayat dhoondein,
+   result par tap karne se seedha usi ayat par reader khulta hai.
+4. Mazeed qari: Abdurrahman as-Sudais, Maher al-Muaiqly, Minshawi, Ash-Shaatree
+   (kul 7 qari). Sudais ki audio 192kbps par hai, wo bhi theek kar diya.
+5. Footer: tamam sources ka credit + privacy note (data sirf phone mein save).
+
+## C) Design + background pictures
+1. Dashboard hero par masjid ki tasveer (subah ka manzar), Ramzan tab par
+   chand/fanoos wali tasveer, reader aur Verse Search ke header par
+   rehal par rakha Quran — teeno tasveerein app ke andar hain (public/images),
+   kul size sirf ~140KB, text ke peeche halki parat hai taake parhna asaan rahe,
+   dark mode mein bhi theek dikhti hain.
+2. Reader ke header, cards aur spacing polish ki.
+
+## Test
+- npm run build PASS (251 pages). Local serve karke /, /surah/36,
+  teeno tasveerein aur sitemap 200 check kiye.
+- Tafsir, English tarjuma, verse search aur naye qariyon ki audio ke
+  endpoints live test kiye — sab jawab de rahe hain.
+- Push/deploy NAHI kiya — pehle report, phir tumhari marzi.

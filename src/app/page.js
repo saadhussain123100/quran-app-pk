@@ -1,5 +1,6 @@
 'use client';
 
+import { HERO_MOSQUE, RAMADAN_BG, QURAN_REHAL } from './bg-images';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -363,7 +364,7 @@ const HEALING_DATA = [
     arabic: 'وَيَشْفِ صُدُورَ قَوْمٍ مُّؤْمِنِينَ',
     urdu: 'اور مسلمانوں کے سینوں کو شفا (اور تسکین) دے گا۔',
     source: 'سورۃ التوبہ (14)',
-    benefit: 'دل کی گھبراہٹ، سینے کی جکڑن اور باطنی سکون کے لیے مجرب ہے۔'
+    benefit: 'دل کے سکون اور اللہ کی رحمت کی امید کے لیے یہ آیت پڑھیں۔'
   },
   {
     id: 2,
@@ -381,7 +382,7 @@ const HEALING_DATA = [
     arabic: 'يَا أَيُّهَا النَّاسُ قَدْ جَاءَتْكُم مَّوْعِظَةٌ مِّن رَّبِّكُمْ وَشِفَاءٌ لِّمَا فِي الصُّدُورِ',
     urdu: 'اے لوگو! تمہارے پاس تمہارے رب کی طرف سے نصیحت آ چکی ہے اور جو دلوں میں (بیماریاں) ہیں ان کے لیے شفا ہے۔',
     source: 'سورۃ یونس (57)',
-    benefit: 'روحانی امراض، ڈپریشن اور ذہنی بے چین کے لیے شفا۔'
+    benefit: 'دل کی بے چینی میں اللہ کے کلام سے سکون حاصل کرنے کے لیے۔'
   },
   {
     id: 4,
@@ -399,7 +400,7 @@ const HEALING_DATA = [
     arabic: 'وَنُنَزِّلُ مِنَ الْقُرْآنِ مَا هُوَ شِفَاءٌ وَرَحْمَةٌ لِّلْمُؤْمِنِينَ',
     urdu: 'اور ہم قرآن میں وہ چیز نازل کرتے ہیں جو ایمان والوں کے لیے شفا اور رحمت ہے۔',
     source: 'سورۃ الإسراء (82)',
-    benefit: 'قرآن پاک کی تلاوت سے جسمانی اور روحانی بیماریوں کا علاج۔'
+    benefit: 'قرآن پاک کی تلاوت دل کے سکون اور شفا کی دعا کے لیے۔'
   },
   {
     id: 6,
@@ -714,6 +715,7 @@ const navItems = [
   { id: 'madani', label: 'Madani Surahs', icon: Flame },
   { id: 'sajjda', label: 'Sajdah Index', icon: Bookmark },
   { id: 'translation', label: 'Urdu Translation', icon: Languages },
+  { id: 'verse-search', label: 'Verse Search', icon: Search },
   { id: 'names', label: '99 Names of Allah', icon: Star },
   { id: 'tasbeeh', label: 'Tasbeeh Counter', icon: RotateCw },
   { id: 'qibla', label: 'Qibla Finder', icon: CompassIcon },
@@ -739,10 +741,10 @@ const BASE_QUESTIONS = [
     explanation: 'سورۃ البقرہ قرآن پاک کی سب سے لمبی سورت ہے جس میں 286 آیات ہیں۔',
   },
   {
-    question: 'قرآن مجید کا دل کس سورت کو کہا جاتا ہے؟',
-    options: ['سورۃ الرحمن', 'سورۃ الفاتحہ', 'سورۃ یٰسین', 'سورۃ الاخلاص'],
-    correct: 2,
-    explanation: 'حدیث مبارکہ کے مطابق سورۃ یٰسین کو قرآن کا دل کہا گیا ہے۔',
+    question: 'آیت الکرسی کس سورت میں ہے؟',
+    options: ['سورۃ آل عمران', 'سورۃ البقرہ', 'سورۃ الکہف', 'سورۃ یٰسین'],
+    correct: 1,
+    explanation: 'آیت الکرسی سورۃ البقرہ کی آیت نمبر 255 ہے۔',
   },
   {
     question: 'قرآن پاک کی کس سورت کے شروع میں بسم اللہ نہیں ہے؟',
@@ -751,10 +753,10 @@ const BASE_QUESTIONS = [
     explanation: 'سورۃ التوبہ واحد سورت ہے جس کے شروع میں بسم اللہ نہیں پڑھی جاتی۔',
   },
   {
-    question: 'قرآن مجید کی زینت کس سورت کو کہا جاتا ہے؟',
+    question: 'کس سورت میں آیت «فَبِأَيِّ آلَاءِ رَبِّكُمَا تُكَذِّبَانِ» بار بار دہرائی گئی ہے؟',
     options: ['سورۃ الواقعہ', 'سورۃ الرحمن', 'سورۃ النبأ', 'سورۃ المُلک'],
     correct: 1,
-    explanation: 'حدیث مبارکہ کے مطابق سورۃ الرحمن کو عروس القرآن (قرآن کی زینت) کہا گیا ہے۔',
+    explanation: 'سورۃ الرحمن میں یہ آیت 31 مرتبہ دہرائی گئی ہے۔',
   },
   {
     question: 'قرآن مجید کی سب سے چھوٹی سورت کون سی ہے؟',
@@ -928,6 +930,10 @@ const RECITERS = [
   { id: 'ar.alafasy', label: 'Mishary Rashid Alafasy' },
   { id: 'ar.husary', label: 'Mahmoud Khalil Al-Husary' },
   { id: 'ar.abdulbasitmurattal', label: 'Abdul Basit (Murattal)' },
+  { id: 'ar.abdurrahmaansudais', label: 'Abdurrahman As-Sudais', bitrate: 192 },
+  { id: 'ar.mahermuaiqly', label: 'Maher Al-Muaiqly' },
+  { id: 'ar.minshawi', label: 'Mohamed Siddiq El-Minshawi' },
+  { id: 'ar.shaatree', label: 'Abu Bakr Ash-Shaatree' },
 ];
 
 /* =========================================================
@@ -939,7 +945,7 @@ const ADHKAR = {
     { arabic: 'أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'ہم نے صبح کی اور ساری بادشاہی اللہ کی ہے، سب تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 1, source: 'صحیح مسلم (2723)' },
     { arabic: 'سَيِّدُ الِاسْتِغْفَارِ: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', urdu: 'اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، میں اپنی طاقت کے مطابق تیرے عہد اور وعدے پر قائم ہوں، میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں، میں تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا بھی اقرار کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخش سکتا۔', count: 1, source: 'صحیح البخاری (6306)' },
     { arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', urdu: 'اللہ پاک ہے اور اسی کی تعریف ہے۔ (100 مرتبہ پڑھنے سے گناہ معاف ہوتے ہیں، چاہے سمندر کی جھاگ کے برابر ہوں)', count: 100, source: 'صحیح مسلم (2692)' },
-    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'صحیح مسلم (2691)' },
+    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'جامع الترمذی (3474)' },
     { arabic: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', urdu: 'مجھے اللہ کافی ہے، اس کے سوا کوئی معبود نہیں، اسی پر میں نے بھروسا کیا اور وہ عرشِ عظیم کا رب ہے۔', count: 7, source: 'سنن ابی داؤد (5081)' },
   ],
   evening: [
@@ -947,7 +953,7 @@ const ADHKAR = {
     { arabic: 'أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'ہم نے شام کی اور ساری بادشاہی اللہ کی ہے، سب تعریف اللہ کے لیے ہے، اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 1, source: 'صحیح مسلم (2723)' },
     { arabic: 'سَيِّدُ الِاسْتِغْفَارِ: اللَّهُمَّ أَنْتَ رَبِّي لَا إِلَهَ إِلَّا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ لَكَ بِذَنْبِي فَاغْفِرْ لِي، فَإِنَّهُ لَا يَغْفِرُ الذُّنُوبَ إِلَّا أَنْتَ', urdu: 'اے اللہ! تو میرا رب ہے، تیرے سوا کوئی معبود نہیں، تو نے مجھے پیدا کیا اور میں تیرا بندہ ہوں، میں اپنی طاقت کے مطابق تیرے عہد اور وعدے پر قائم ہوں، میں اپنے کیے کے شر سے تیری پناہ مانگتا ہوں، میں تیری نعمت کا اقرار کرتا ہوں اور اپنے گناہ کا بھی اقرار کرتا ہوں، پس مجھے بخش دے، کیونکہ تیرے سوا کوئی گناہ نہیں بخش سکتا۔', count: 1, source: 'صحیح البخاری (6306)' },
     { arabic: 'سُبْحَانَ اللَّهِ وَبِحَمْدِهِ', urdu: 'اللہ پاک ہے اور اسی کی تعریف ہے۔', count: 100, source: 'صحیح مسلم (2692)' },
-    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'صحیح مسلم (2691)' },
+    { arabic: 'لَا إِلَهَ إِلَّا اللَّهُ وَحْدَهُ لَا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ', urdu: 'اللہ کے سوا کوئی معبود نہیں، وہ اکیلا ہے، اس کا کوئی شریک نہیں، اسی کی بادشاہی اور اسی کے لیے تعریف ہے اور وہ ہر چیز پر قادر ہے۔', count: 10, source: 'جامع الترمذی (3474)' },
     { arabic: 'حَسْبِيَ اللَّهُ لَا إِلَهَ إِلَّا هُوَ، عَلَيْهِ تَوَكَّلْتُ، وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ', urdu: 'مجھے اللہ کافی ہے، اس کے سوا کوئی معبود نہیں، اسی پر میں نے بھروسا کیا اور وہ عرشِ عظیم کا رب ہے۔', count: 7, source: 'سنن ابی داؤد (5081)' },
   ],
 };
@@ -1171,6 +1177,9 @@ export default function IslamicDashboard() {
   const [readingSurahsData, setReadingSurahsData] = useState([]);
   const [readingLoading, setReadingLoading] = useState(false);
   const [showTranslation, setShowTranslation] = useState(false);
+  const [translationMode, setTranslationMode] = useState('urdu'); // urdu | english | both
+  const [tafsirState, setTafsirState] = useState({}); // key -> {loading, muyassar, ibnKathir, words, error}
+  const [verseSearch, setVerseSearch] = useState({ query: '', lang: 'urdu', loading: false, results: null, error: '' });
   const [fontSize, setFontSize] = useState(26);
 
   const [bookmarks, setBookmarks] = useState([]);
@@ -1253,6 +1262,7 @@ export default function IslamicDashboard() {
         if (saved.fontSize) setFontSize(saved.fontSize);
         if (saved.playbackRate) setPlaybackRate(saved.playbackRate);
         if (saved.reciter) setReciter(saved.reciter);
+        if (saved.translationMode) setTranslationMode(saved.translationMode);
       }
     } catch (e) {}
     settingsLoadedRef.current = true;
@@ -1263,10 +1273,10 @@ export default function IslamicDashboard() {
     try {
       localStorage.setItem(
         'quran_settings',
-        JSON.stringify({ theme: readerTheme, fontSize, playbackRate, reciter })
+        JSON.stringify({ theme: readerTheme, fontSize, playbackRate, reciter, translationMode })
       );
     } catch (e) {}
-  }, [readerTheme, fontSize, playbackRate, reciter]);
+  }, [readerTheme, fontSize, playbackRate, reciter, translationMode]);
 
   // Scroll reader to a requested ayah (bookmark / sajdah jump)
   useEffect(() => {
@@ -2381,7 +2391,7 @@ export default function IslamicDashboard() {
   const handlePlayVerse = (ayah) => {
     stopAudio();
     const audio = new Audio(
-      `https://cdn.islamic.network/quran/audio/128/${reciter}/${ayah.number}.mp3`
+      `https://cdn.islamic.network/quran/audio/${RECITERS.find((r) => r.id === reciter)?.bitrate || 128}/${reciter}/${ayah.number}.mp3`
     );
     audio.playbackRate = playbackRate;
     audioRef.current = audio;
@@ -2453,6 +2463,61 @@ export default function IslamicDashboard() {
     }
   };
 
+  // Tafsir (Arabic Muyassar via AlQuran Cloud + English Ibn Kathir Abridged via quran.com)
+  // and word-by-word (quran.com). Loaded lazily per ayah, cached in state.
+  const loadTafsir = async (surahNumber, ayahNumber) => {
+    const key = `${surahNumber}:${ayahNumber}`;
+    if (tafsirState[key]?.open) {
+      setTafsirState((prev) => ({ ...prev, [key]: { ...prev[key], open: false } }));
+      return;
+    }
+    if (tafsirState[key]?.loaded) {
+      setTafsirState((prev) => ({ ...prev, [key]: { ...prev[key], open: true } }));
+      return;
+    }
+    setTafsirState((prev) => ({ ...prev, [key]: { open: true, loading: true } }));
+    try {
+      const [muyassarRes, ibnKathirRes, wordsRes] = await Promise.allSettled([
+        axios.get(`https://api.alquran.cloud/v1/ayah/${key}/ar.muyassar`),
+        axios.get(`https://api.quran.com/api/v4/tafsirs/169/by_ayah/${key}`),
+        axios.get(`https://api.quran.com/api/v4/verses/by_key/${key}?words=true&word_fields=text_uthmani`),
+      ]);
+      const stripHtml = (html) => String(html || '').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+      setTafsirState((prev) => ({
+        ...prev,
+        [key]: {
+          open: true,
+          loading: false,
+          loaded: true,
+          muyassar: muyassarRes.status === 'fulfilled' ? muyassarRes.value.data.data.text : '',
+          ibnKathir: ibnKathirRes.status === 'fulfilled' ? stripHtml(ibnKathirRes.value.data.tafsir?.text) : '',
+          words: wordsRes.status === 'fulfilled'
+            ? (wordsRes.value.data.verse?.words || []).filter((w) => w.char_type_name === 'word')
+            : [],
+        },
+      }));
+    } catch (e) {
+      setTafsirState((prev) => ({ ...prev, [key]: { open: true, loading: false, error: true } }));
+    }
+  };
+
+  // Verse search in Urdu (Jalandhari) or English (Saheeh International) translation
+  const runVerseSearch = async () => {
+    const q = verseSearch.query.trim();
+    if (q.length < 3) { showToast('Kam az kam 3 harf likhein'); return; }
+    setVerseSearch((prev) => ({ ...prev, loading: true, error: '', results: null }));
+    try {
+      const edition = verseSearch.lang === 'urdu' ? 'ur.jalandhry' : 'en.sahih';
+      const res = await axios.get(
+        `https://api.alquran.cloud/v1/search/${encodeURIComponent(q)}/all/${edition}`
+      );
+      const matches = (res.data.data.matches || []).slice(0, 50);
+      setVerseSearch((prev) => ({ ...prev, loading: false, results: matches }));
+    } catch (e) {
+      setVerseSearch((prev) => ({ ...prev, loading: false, results: [], error: 'Search nahi ho saka — internet check karein ya doosra lafz try karein.' }));
+    }
+  };
+
   const handleReadText = async (id, type, withTranslation = false, targetAyah = null) => {
     if (targetAyah && type === 'surah') {
       setPendingAyah({ surah: id, ayah: targetAyah });
@@ -2473,21 +2538,32 @@ export default function IslamicDashboard() {
           ? `https://api.alquran.cloud/v1/surah/${id}/ur.jalandhry`
           : `https://api.alquran.cloud/v1/juz/${id}/ur.jalandhry`;
 
+      const englishEndpoint =
+        type === 'surah'
+          ? `https://api.alquran.cloud/v1/surah/${id}/en.sahih`
+          : `https://api.alquran.cloud/v1/juz/${id}/en.sahih`;
+
       const arabicRes = await axios.get(arabicEndpoint);
       let urduRes = null;
+      let englishRes = null;
 
       if (withTranslation) {
-        urduRes = await axios.get(urduEndpoint);
+        [urduRes, englishRes] = await Promise.all([
+          axios.get(urduEndpoint),
+          axios.get(englishEndpoint).catch(() => null),
+        ]);
       }
 
       if (type === 'surah') {
         const arabicData = arabicRes.data.data;
         const urduAyahs = withTranslation && urduRes ? urduRes.data.data.ayahs : [];
+        const englishAyahs = withTranslation && englishRes ? englishRes.data.data.ayahs : [];
         const merged = {
           ...arabicData,
           ayahs: arabicData.ayahs.map((ayah, index) => ({
             ...ayah,
             urduText: urduAyahs[index]?.text || '',
+            englishText: englishAyahs[index]?.text || '',
           })),
         };
         setReadingSurahsData([merged]);
@@ -2495,6 +2571,7 @@ export default function IslamicDashboard() {
       } else {
         const ayahs = arabicRes.data.data.ayahs;
         const urduAyahs = withTranslation && urduRes ? urduRes.data.data.ayahs : [];
+        const englishAyahs = withTranslation && englishRes ? englishRes.data.data.ayahs : [];
         const grouped = [];
 
         ayahs.forEach((ayah, index) => {
@@ -2513,6 +2590,7 @@ export default function IslamicDashboard() {
           surah.ayahs.push({
             ...ayah,
             urduText: urduAyahs[index]?.text || '',
+            englishText: englishAyahs[index]?.text || '',
           });
         });
 
@@ -2987,8 +3065,10 @@ export default function IslamicDashboard() {
             <motion.div
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
-              className={`relative rounded-2xl overflow-hidden bg-gradient-to-br ${heroGradient} border ${borderColor} ${textColor} p-6 sm:p-10 shadow-2xl`}
+              className={`relative rounded-2xl overflow-hidden border ${borderColor} ${textColor} p-6 sm:p-10 shadow-2xl`}
             >
+              <img src={HERO_MOSQUE} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" loading="eager" />
+              <div className={`absolute inset-0 ${isDarkTheme ? 'bg-gradient-to-br from-[#07130d]/92 via-[#0e2a1e]/85 to-[#07130d]/70' : 'bg-gradient-to-br from-[#faf8f5]/92 via-[#e8f0e4]/85 to-[#faf8f5]/65'}`} />
               <div className="absolute -right-10 -top-10 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
               <div className="relative z-10 min-h-[220px] flex items-center">
@@ -3569,7 +3649,7 @@ export default function IslamicDashboard() {
               </div>
               <h2 className="font-arabic text-3xl sm:text-4xl font-bold text-amber-600" dir="rtl">نماز پڑھنے کا مکمل طریقہ</h2>
               <p className={`font-arabic text-xs sm:text-sm ${textMuted} mt-2`} dir="rtl">
-                مرحلہ وار نماز کا طریقہ، عربی دعائیں اور اردو ترجمہ کے ساتھ۔
+                مرحلہ وار نماز کا طریقہ (حنفی طریقے کے مطابق)، عربی دعائیں اور اردو ترجمہ کے ساتھ۔
               </p>
             </div>
 
@@ -3721,7 +3801,7 @@ export default function IslamicDashboard() {
                 </h2>
 
                 <p className={`font-arabic text-xs sm:text-base ${textMuted} leading-relaxed max-w-xl mx-auto`} dir="rtl">
-                  اللہ تعالیٰ کی رحمت اور قرآن کی برکت سے بیماری میں شفا پانے کے لیے سب سے مؤثر دعائیں اور آیات یہاں جمع کی گئی ہیں۔
+                  اللہ تعالیٰ کی رحمت اور قرآن کی برکت سے بیماری میں شفا پانے کے لیے قرآن و حدیث سے ماخوذ دعائیں اور آیات یہاں جمع کی گئی ہیں۔
                 </p>
 
                 <div className="pt-2 flex items-center justify-center gap-2 text-amber-500/80">
@@ -4688,7 +4768,10 @@ export default function IslamicDashboard() {
                 </button>
               </div>
 
-              <div className={`rounded-2xl border bg-gradient-to-r ${heroGradient} ${borderColor} ${textColor} p-6 sm:p-8 mb-6 shadow-xl text-center`}>
+              <div className={`relative overflow-hidden rounded-2xl border ${borderColor} ${textColor} p-6 sm:p-8 mb-6 shadow-xl text-center`}>
+                <img src={RAMADAN_BG} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                <div className={`absolute inset-0 ${isDarkTheme ? 'bg-[#07130d]/82' : 'bg-[#faf8f5]/82'}`} />
+                <div className="relative z-10">
                 <MoonStar className="w-10 h-10 text-amber-500 mx-auto mb-2" />
                 <h2 className="font-arabic text-3xl sm:text-4xl font-bold text-amber-600" dir="rtl">رمضان المبارک</h2>
                 <p className={`text-sm font-bold ${textColor} mt-2`}>
@@ -4716,6 +4799,7 @@ export default function IslamicDashboard() {
                     {' • '}Iftar (Maghrib): <span className="font-bold text-amber-500">{formatTo12Hour(prayerTimes.Maghrib)}</span>
                   </p>
                 )}
+                </div>
               </div>
 
               {/* Hijri month calendar */}
@@ -4911,6 +4995,75 @@ export default function IslamicDashboard() {
           );
         })()}
 
+        {/* VERSE SEARCH SECTION */}
+        {activeTab === 'verse-search' && (
+          <section className="py-6 max-w-3xl mx-auto" dir="ltr">
+            <div className="flex justify-start mb-5">
+              <button onClick={() => changeTab('dashboard')} className={`inline-flex items-center gap-2 px-4 py-2 min-h-[44px] rounded-xl ${bgCardLight} ${borderColor} ${textColor} text-xs font-bold hover:bg-amber-500/10 transition shadow-sm cursor-pointer`}>
+                <ArrowLeft className="w-3.5 h-3.5 text-amber-500" /> Back to Dashboard
+              </button>
+            </div>
+            <div className={`relative overflow-hidden rounded-2xl border ${borderColor} ${textColor} p-6 sm:p-8 mb-6 shadow-xl text-center`}>
+              <img src={QURAN_REHAL} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+              <div className={`absolute inset-0 ${isDarkTheme ? 'bg-[#07130d]/88' : 'bg-[#faf8f5]/88'}`} />
+              <div className="relative z-10">
+                <Search className="w-10 h-10 text-amber-500 mx-auto mb-2" />
+                <h2 className="text-2xl sm:text-3xl font-bold">Verse Search — آیت تلاش کریں</h2>
+                <p className={`text-xs sm:text-sm ${textMuted} mt-2`}>
+                  Urdu tarjume (Jalandhari) ya English tarjume (Saheeh International) mein lafz likh kar ayat dhoondein.
+                </p>
+                <div className="flex items-center justify-center gap-2 mt-4" role="group" aria-label="Search language">
+                  {[{ id: 'urdu', label: 'اردو' }, { id: 'english', label: 'English' }].map((opt) => (
+                    <button key={opt.id} onClick={() => setVerseSearch((prev) => ({ ...prev, lang: opt.id }))}
+                      className={`px-4 py-2 rounded-xl text-xs font-bold border transition cursor-pointer min-h-[40px] ${verseSearch.lang === opt.id ? 'bg-amber-500 text-white border-amber-400' : `${bgCardLight} ${borderColor} ${textColor} hover:bg-amber-500/10`}`}>
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2 mt-4 max-w-lg mx-auto">
+                  <input
+                    value={verseSearch.query}
+                    onChange={(e) => setVerseSearch((prev) => ({ ...prev, query: e.target.value }))}
+                    onKeyDown={(e) => { if (e.key === 'Enter') runVerseSearch(); }}
+                    placeholder={verseSearch.lang === 'urdu' ? 'مثال: رحمت، صبر، نماز…' : 'e.g. mercy, patience, prayer…'}
+                    aria-label="Search verses"
+                    className={`flex-1 min-w-0 px-4 py-3 rounded-xl border ${borderColor} ${bgCardLight} ${textColor} text-sm font-medium outline-none focus:border-amber-500`}
+                  />
+                  <button onClick={runVerseSearch} disabled={verseSearch.loading}
+                    className="px-5 py-3 rounded-xl bg-amber-500 text-white text-sm font-bold hover:bg-amber-400 transition cursor-pointer min-h-[44px] disabled:opacity-60">
+                    {verseSearch.loading ? '…' : 'Search'}
+                  </button>
+                </div>
+              </div>
+            </div>
+            {verseSearch.error && <p className="text-sm font-bold text-red-500 text-center mb-4">{verseSearch.error}</p>}
+            {verseSearch.results !== null && !verseSearch.loading && (
+              verseSearch.results.length === 0 ? (
+                <div className={`rounded-2xl border ${borderColor} ${bgCardLight} p-8 text-center`}>
+                  <p className={`font-bold ${textColor}`}>Koi ayat nahi mili</p>
+                  <p className={`text-xs ${textMuted} mt-1`}>Doosra lafz ya spelling try karein.</p>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  <p className={`text-xs font-bold ${textMuted}`}>{verseSearch.results.length} results (pehle 50)</p>
+                  {verseSearch.results.map((m) => (
+                    <button key={`${m.surah.number}-${m.numberInSurah}-${m.number}`}
+                      onClick={() => handleReadText(m.surah.number, 'surah', true, m.numberInSurah)}
+                      className={`w-full text-left rounded-2xl border ${borderColor} ${bgCardLight} p-4 sm:p-5 shadow-sm hover:border-amber-500/50 transition cursor-pointer`}>
+                      <span className="text-[11px] font-bold text-amber-500 uppercase tracking-wider">
+                        Surah {m.surah.englishName} — {m.surah.number}:{m.numberInSurah}
+                      </span>
+                      <span className={`block mt-2 text-sm leading-relaxed ${textColor} ${verseSearch.lang === 'urdu' ? 'font-arabic text-base text-right' : ''}`} dir={verseSearch.lang === 'urdu' ? 'rtl' : 'ltr'}>
+                        {m.text}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )
+            )}
+          </section>
+        )}
+
         {/* BOOKMARKS SECTION */}
         {activeTab === 'bookmarks' && (
           <section className="py-6 max-w-3xl mx-auto" dir="ltr">
@@ -5069,6 +5222,20 @@ export default function IslamicDashboard() {
           </section>
         )}
       </main>
+
+      {/* FOOTER */}
+      <footer className={`relative z-10 border-t ${borderColor} mt-10 px-4 sm:px-8 py-8 pb-28 md:pb-8 text-center`} dir="ltr">
+        <p className={`font-arabic text-xl font-bold ${textColor}`} dir="rtl">القرآن الكريم</p>
+        <p className={`text-xs ${textMuted} mt-2 max-w-xl mx-auto leading-relaxed`}>
+          Arabic text: Quran Uthmani script via AlQuran Cloud · Urdu translation: Fateh Muhammad Jalandhari ·
+          English translation: Saheeh International · Tafsir: Al-Muyassar (Arabic) &amp; Ibn Kathir Abridged (English, via Quran.com) ·
+          Prayer times: Aladhan · Word-by-word: Quran.com
+        </p>
+        <p className={`text-[11px] ${textMuted} mt-2`}>
+          Ye app sirf tilawat aur seekhne ki sahulat ke liye hai. Kisi deeni maslay mein muqami mufti/aalim se rujoo karein.
+          Aap ka data (bookmarks, settings) sirf aap ke phone/browser mein save hota hai.
+        </p>
+      </footer>
 
       {/* MOBILE BOTTOM NAVBAR */}
       <nav
@@ -5474,7 +5641,7 @@ export default function IslamicDashboard() {
                         <ul className="space-y-2 text-xs sm:text-sm">
                           <li className="flex items-start gap-2">
                             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                            <span className="text-base sm:text-lg"><strong>تلاوت:</strong> قاری مشاری بن راشد العفاسی (مشیری العفاسی) کی خوبصورتی اور پُرسوز آواز میں۔</span>
+                            <span className="text-base sm:text-lg"><strong>تلاوت:</strong> مشاری راشد العفاسی سمیت کئی قراء کی تلاوت دستیاب ہے۔</span>
                           </li>
                           <li className="flex items-start gap-2">
                             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
@@ -5482,7 +5649,7 @@ export default function IslamicDashboard() {
                           </li>
                           <li className="flex items-start gap-2">
                             <CheckCircle2 className="w-5 h-5 text-emerald-500 shrink-0 mt-0.5" />
-                            <span className="text-base sm:text-lg"><strong>مسلک:</strong> تمام مواد اهلسنت والجماعت (حنفی مسلک و اکابرین کی تصدیق شدہ تفاسیر و تراجم) کے مطابق تیار کیا گیا ہے۔</span>
+                            <span className="text-base sm:text-lg"><strong>ماخذ:</strong> عربی متن اور ترجمہ AlQuran Cloud سے، تفسیر تفسیرِ میسر (عربی) اور ابنِ کثیر مختصر (انگریزی) سے لی گئی ہے۔ نماز و وضو کا طریقہ حنفی طریقے کے مطابق بیان کیا گیا ہے۔</span>
                           </li>
                         </ul>
                       </div>
@@ -5562,14 +5729,35 @@ export default function IslamicDashboard() {
                   <div className="space-y-8 max-w-4xl mx-auto">
                     {readingSurahsData.map((surahData) => (
                       <div key={surahData.number}>
-                        <div className={`relative overflow-hidden rounded-2xl border ${borderColor} ${bgCardLight} ${textColor} p-6 sm:p-8 text-center mb-6 shadow-xl`}>
+                        <div className={`relative overflow-hidden rounded-2xl border ${borderColor} ${textColor} p-6 sm:p-8 text-center mb-6 shadow-xl`}>
+                          <img src={QURAN_REHAL} alt="" aria-hidden="true" className="absolute inset-0 w-full h-full object-cover" loading="lazy" />
+                          <div className={`absolute inset-0 ${isDarkTheme ? 'bg-[#07130d]/85' : 'bg-[#faf8f5]/85'}`} />
+                          <div className="relative z-10">
                           <p className={`font-arabic font-bold text-3xl sm:text-4xl ${textColor}`} dir="rtl">{surahData.name}</p>
                           <p className="text-xs font-bold text-amber-500 mt-2">{surahData.englishName}</p>
                           {showTranslation && (
-                            <p className={`text-[11px] font-medium ${textMuted} mt-1`} dir="ltr">
-                              Urdu translation: Fateh Muhammad Jalandhari
+                            <>
+                            <div className="flex items-center justify-center gap-2 mt-4" dir="ltr" role="group" aria-label="Translation language">
+                              {[
+                                { id: 'urdu', label: 'اردو ترجمہ' },
+                                { id: 'english', label: 'English' },
+                                { id: 'both', label: 'Both / دونوں' },
+                              ].map((opt) => (
+                                <button
+                                  key={opt.id}
+                                  onClick={() => setTranslationMode(opt.id)}
+                                  className={`px-3.5 py-2 rounded-xl text-xs font-bold border transition cursor-pointer min-h-[40px] ${translationMode === opt.id ? 'bg-amber-500 text-white border-amber-400' : `${bgCardLight} ${borderColor} ${textColor} hover:bg-amber-500/10`}`}
+                                >
+                                  {opt.label}
+                                </button>
+                              ))}
+                            </div>
+                            <p className={`text-[11px] font-medium ${textMuted} mt-2`} dir="ltr">
+                              Urdu: Fateh Muhammad Jalandhari · English: Saheeh International · Tafsir: Al-Muyassar (Arabic) + Ibn Kathir Abridged (English)
                             </p>
+                            </>
                           )}
+                          </div>
                         </div>
 
                         {surahData.number !== 9 &&
@@ -5633,6 +5821,13 @@ export default function IslamicDashboard() {
                                     >
                                       Share
                                     </button>
+                                    <button
+                                      onClick={() => loadTafsir(surahData.number, ayah.numberInSurah)}
+                                      aria-label={`Tafsir of ayah ${ayah.numberInSurah}`}
+                                      className={`text-xs font-bold hover:text-amber-500 flex items-center gap-1.5 px-3 py-1.5 rounded-xl border transition cursor-pointer min-h-[36px] ${tafsirState[`${surahData.number}:${ayah.numberInSurah}`]?.open ? 'bg-amber-500 text-white border-amber-400' : `${textColor} ${bgCard} ${borderColor}`}`}
+                                    >
+                                      Tafsir / تفسیر
+                                    </button>
                                     <div className={`flex-1 h-px ${borderColor}`} />
                                     <span className={`w-8 h-8 rounded-xl border flex items-center justify-center text-xs shrink-0 font-bold shadow-inner ${
                                       isAyahActive ? 'bg-amber-500 text-white border-amber-400 animate-pulse' : 'bg-amber-500/25 border-amber-500/40 text-amber-500'
@@ -5644,9 +5839,50 @@ export default function IslamicDashboard() {
                                     {cleanText}
                                   </p>
                                   <div className={`w-full h-px ${borderColor} my-5`} />
-                                  <p className={`font-arabic font-bold text-base sm:text-lg leading-[2.2] opacity-90 text-right break-words ${textMuted}`} dir="rtl">
-                                    {ayah.urduText}
-                                  </p>
+                                  {(translationMode === 'urdu' || translationMode === 'both') && ayah.urduText && (
+                                    <p className={`font-arabic font-bold text-base sm:text-lg leading-[2.2] opacity-90 text-right break-words ${textMuted}`} dir="rtl">
+                                      {ayah.urduText}
+                                    </p>
+                                  )}
+                                  {(translationMode === 'english' || translationMode === 'both') && ayah.englishText && (
+                                    <p className={`text-sm sm:text-base leading-relaxed text-left break-words mt-3 ${textMuted}`} dir="ltr">
+                                      {ayah.englishText}
+                                    </p>
+                                  )}
+                                  {tafsirState[`${surahData.number}:${ayah.numberInSurah}`]?.open && (() => {
+                                    const t = tafsirState[`${surahData.number}:${ayah.numberInSurah}`];
+                                    return (
+                                      <div className={`mt-5 rounded-xl border ${borderColor} ${bgCard} p-4 sm:p-5 space-y-4 text-left`}>
+                                        {t.loading && <p className={`text-sm font-bold ${textMuted}`} dir="ltr">Tafsir load ho rahi hai…</p>}
+                                        {t.error && <p className="text-sm font-bold text-red-500" dir="ltr">Tafsir load nahi ho saki — internet check karke dobara try karein.</p>}
+                                        {t.words?.length > 0 && (
+                                          <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-500 mb-2" dir="ltr">Word by Word</p>
+                                            <div className="flex flex-wrap gap-2" dir="rtl">
+                                              {t.words.map((w) => (
+                                                <span key={w.id} className={`inline-flex flex-col items-center px-2.5 py-1.5 rounded-lg border ${borderColor} ${bgCardLight}`}>
+                                                  <span className={`font-arabic font-bold text-lg ${textColor}`}>{w.text_uthmani}</span>
+                                                  <span className={`text-[10px] font-medium ${textMuted}`} dir="ltr">{w.translation?.text}</span>
+                                                </span>
+                                              ))}
+                                            </div>
+                                          </div>
+                                        )}
+                                        {t.muyassar && (
+                                          <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-500 mb-1" dir="ltr">Tafsir Al-Muyassar (Arabic)</p>
+                                            <p className={`font-arabic text-base leading-[2.1] text-right ${textColor}`} dir="rtl">{t.muyassar}</p>
+                                          </div>
+                                        )}
+                                        {t.ibnKathir && (
+                                          <div>
+                                            <p className="text-[11px] font-bold uppercase tracking-widest text-amber-500 mb-1" dir="ltr">Tafsir Ibn Kathir — Abridged (English)</p>
+                                            <p className={`text-sm leading-relaxed ${textMuted}`} dir="ltr">{t.ibnKathir}</p>
+                                          </div>
+                                        )}
+                                      </div>
+                                    );
+                                  })()}
                                 </motion.div>
                               );
                             })}

@@ -269,13 +269,6 @@ export default function RootLayout({ children }) {
       priceCurrency: "PKR",
       availability: "https://schema.org/InStock",
     },
-    aggregateRating: {
-      "@type": "AggregateRating",
-      ratingValue: "5",
-      ratingCount: "100",
-      bestRating: "5",
-      worstRating: "1",
-    },
     author: {
       "@type": "Person",
       name: "Saad Hussain",
@@ -291,7 +284,7 @@ export default function RootLayout({ children }) {
     inLanguage: ["ur", "en", "ar"],
     isAccessibleForFree: true,
     browserRequirements: "Requires modern browser with JavaScript enabled",
-    softwareVersion: "1.0",
+    softwareVersion: "2.0",
     screenshot: "https://quran-app-pk.vercel.app/icon.png",
     featureList: [
       "Read Quran with Urdu Translation",
