@@ -203,3 +203,11 @@ Ghaltiyan mili aur theek ki:
 - Tafsir, English tarjuma, verse search aur naye qariyon ki audio ke
   endpoints live test kiye — sab jawab de rahe hain.
 - Push/deploy NAHI kiya — pehle report, phir tumhari marzi.
+
+## Round 3 (alarm, notification, sections, qari, design)
+- Alarm: ab 30 din ke har din ka asal namaz waqt Aladhan calendar se le kar schedule hota hai, waqt idhar-udhar nahi hoga. Internet na ho to aaj ke waqt par fallback hai.
+- Browser notification: ab Quran App ka icon aur chhota title "🕌 Quran App — Namaz Time" aayega. Note: Chrome notification ke neeche chhoti si website ka naam (quran-app-pk.vercel.app) khud dikhata hai, ye browser ki cheez hai, code se nahi hat sakti. Notification par tap karne se app khul jayegi.
+- Daily Quiz / Daily Ayat / Ahadees ke neeche Surah Baqarah aa jati thi — wo ghalti theek kar di, ab har section mein sirf usi ka content hai. Verse Search ke neeche surah list wala masla bhi theek hai.
+- Qari: saaray 7 qari check kiye, har ek ki apni awaz chalti hai. Abdul Basit ki awaz per-ayah par nahi chalti thi (ghalat quality), wo theek kar di.
+- RTL/LTR: Arabic/Urdu right-to-left, English/number/time left-to-right — dobara check kiya.
+- Design premium: dashboard par greeting, Hijri + English date, quick action buttons (Continue, Tasbeeh, Qibla, Ramadan), cards par hover/tap effect, button dabane ka effect, bottom navigation ka active rang zyada saaf.

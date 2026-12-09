@@ -541,6 +541,30 @@ const requestMobileNotificationPermission = async () => {
 /* =========================================================
     ✅ SCHEDULE ALL PRAYER NOTIFICATIONS - WORKS EVEN WHEN APP IS CLOSED
 ========================================================= */
+
+// Browser/PWA notification with Quran App branding (icon + short title).
+// Note: Chrome still shows the site origin in small text — that part is
+// controlled by the browser and cannot be removed by website code.
+const showBrowserNotification = async (title, body, tag) => {
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  if (Notification.permission !== 'granted') return;
+  const options = {
+    body,
+    icon: '/icon.png',
+    badge: '/icon.png',
+    tag: tag || 'quran-app-notification',
+    requireInteraction: true,
+    vibrate: [200, 100, 200],
+  };
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg && reg.showNotification) { await reg.showNotification(title, options); return; }
+    }
+  } catch (e) {}
+  try { new Notification(title, options); } catch (e) {}
+};
+
 const scheduleAllPrayerNotifications = async (prayerTimesData, alarmsData, cityName) => {
   if (!Capacitor.isNativePlatform()) return;
   if (!prayerTimesData) return;
@@ -571,37 +595,50 @@ const scheduleAllPrayerNotifications = async (prayerTimesData, alarmsData, cityN
     let idCounter = 1000;
     const prayers = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
-    // ✅ Schedule for NEXT 30 DAYS - so even if user doesn't open app for a month, alarms fire!
-    for (let dayOffset = 0; dayOffset < 30; dayOffset++) {
-      prayers.forEach((prayerName) => {
-        const timeStr = prayerTimesData[prayerName];
-        if (!timeStr || !alarmsData[prayerName]) return;
+    // ✅ Schedule NEXT 30 DAYS with each day's REAL prayer times
+    // (times shift 1-2 min/day, so reusing today's times drifts).
+    // Fetch Aladhan calendar for the months covering the next 30 days;
+    // fall back to today's times if the fetch fails (offline).
+    let calendarByDate = {};
+    try {
+      const monthsNeeded = [];
+      for (let d = 0; d < 30; d += 15) {
+        const dt = new Date(Date.now() + d * 86400000);
+        const key = `${dt.getFullYear()}-${dt.getMonth() + 1}`;
+        if (!monthsNeeded.find((m) => m.key === key)) monthsNeeded.push({ key, y: dt.getFullYear(), m: dt.getMonth() + 1 });
+      }
+      for (const { y, m } of monthsNeeded) {
+        const res = await axios.get(
+          `https://api.aladhan.com/v1/calendarByCity/${y}/${m}?city=${encodeURIComponent(cityName)}&country=Pakistan&method=1`,
+          { timeout: 8000 }
+        );
+        (res.data.data || []).forEach((day) => {
+          const g = day.date.gregorian;
+          calendarByDate[`${g.year}-${Number(g.month.number)}-${Number(g.day)}`] = day.timings;
+        });
+      }
+    } catch (e) { calendarByDate = {}; }
 
+    for (let dayOffset = 0; dayOffset < 30; dayOffset++) {
+      const targetDay = new Date();
+      targetDay.setDate(targetDay.getDate() + dayOffset);
+      const dayTimings = calendarByDate[`${targetDay.getFullYear()}-${targetDay.getMonth() + 1}-${targetDay.getDate()}`];
+      prayers.forEach((prayerName) => {
+        const timeStr = (dayTimings && dayTimings[prayerName]) || prayerTimesData[prayerName];
+        if (!timeStr || !alarmsData[prayerName]) return;
         const cleanTime = String(timeStr).trim().split(' ')[0];
         const [hours, minutes] = cleanTime.split(':');
         if (hours === undefined || minutes === undefined) return;
-
-        const now = new Date();
         const targetDate = new Date(
-          now.getFullYear(),
-          now.getMonth(),
-          now.getDate() + dayOffset,
-          parseInt(hours, 10),
-          parseInt(minutes, 10),
-          0
+          targetDay.getFullYear(), targetDay.getMonth(), targetDay.getDate(),
+          parseInt(hours, 10), parseInt(minutes, 10), 0
         );
-
-        // Skip past times
-        if (targetDate <= now) return;
-
+        if (targetDate <= new Date()) return;
         notificationsToSchedule.push({
-          title: `🕌 Namaz Time: ${prayerName}`,
-          body: `${cityName} mein ${prayerName} ka waqt ho gaya hai. (${formatTo12Hour(timeStr)}) — Allah Akbar!`,
+          title: `🕌 Quran App — ${prayerName} Time`,
+          body: `${cityName} mein ${prayerName} ka waqt ho gaya hai. (${formatTo12Hour(cleanTime)}) — Allah Akbar!`,
           id: idCounter++,
-          schedule: { 
-            at: targetDate,
-            allowWhileIdle: true,
-          },
+          schedule: { at: targetDate, allowWhileIdle: true },
           sound: 'azan_beep.mp3',
           channelId: 'prayer_alarm_channel',
           smallIcon: 'ic_launcher',
@@ -929,7 +966,7 @@ const ALLAH_NAMES = [
 const RECITERS = [
   { id: 'ar.alafasy', label: 'Mishary Rashid Alafasy' },
   { id: 'ar.husary', label: 'Mahmoud Khalil Al-Husary' },
-  { id: 'ar.abdulbasitmurattal', label: 'Abdul Basit (Murattal)' },
+  { id: 'ar.abdulbasitmurattal', label: 'Abdul Basit (Murattal)', bitrate: 192 },
   { id: 'ar.abdurrahmaansudais', label: 'Abdurrahman As-Sudais', bitrate: 192 },
   { id: 'ar.mahermuaiqly', label: 'Maher Al-Muaiqly' },
   { id: 'ar.minshawi', label: 'Mohamed Siddiq El-Minshawi' },
@@ -1340,14 +1377,11 @@ export default function IslamicDashboard() {
               // Play sound when app is OPEN
               playAllahHuAkbarSound();
               
-              if ('Notification' in window && Notification.permission === 'granted') {
-                new Notification(`⏰ Namaz Time: ${prayerName}`, {
-                  body: `${userCity} mein ${prayerName} ka waqt ho gaya hai. (${formatTo12Hour(prayerTimes[prayerName])})`,
-                  icon: '/favicon.ico',
-                  requireInteraction: true,
-                  tag: `prayer_${prayerName}_${new Date().toDateString()}`
-                });
-              }
+              showBrowserNotification(
+                `🕌 Quran App — ${prayerName} Time`,
+                `${userCity} mein ${prayerName} ka waqt ho gaya hai. (${formatTo12Hour(prayerTimes[prayerName])})`,
+                `prayer_${prayerName}_${new Date().toDateString()}`
+              );
               
               setTimeout(() => {
                 window._lastNotification = null;
@@ -3071,7 +3105,20 @@ export default function IslamicDashboard() {
               <div className={`absolute inset-0 ${isDarkTheme ? 'bg-gradient-to-br from-[#07130d]/92 via-[#0e2a1e]/85 to-[#07130d]/70' : 'bg-gradient-to-br from-[#faf8f5]/92 via-[#e8f0e4]/85 to-[#faf8f5]/65'}`} />
               <div className="absolute -right-10 -top-10 w-72 h-72 rounded-full bg-amber-500/10 blur-3xl pointer-events-none" />
 
-              <div className="relative z-10 min-h-[220px] flex items-center">
+              <div className="relative z-10 flex flex-wrap items-center gap-2 mb-4" dir="ltr">
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 backdrop-blur border border-white/20 text-white text-[10px] sm:text-[11px] font-bold">
+                  Assalam-o-Alaikum
+                </span>
+                {hijriDate && (
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 backdrop-blur border border-white/20 text-amber-200 text-[10px] sm:text-[11px] font-bold" dir="auto">
+                    {hijriDate}
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-black/25 backdrop-blur border border-white/20 text-white text-[10px] sm:text-[11px] font-bold">
+                  {new Date().toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}
+                </span>
+              </div>
+              <div className="relative z-10 min-h-[200px] flex items-center">
                 {heroSlide === 0 && (
                   <div className="grid md:grid-cols-2 gap-6 items-center w-full">
                     <div className="space-y-3 text-left">
@@ -3206,6 +3253,26 @@ export default function IslamicDashboard() {
               );
             })()}
 
+
+            {/* QUICK ACTIONS */}
+            <div className="grid grid-cols-4 gap-2 sm:gap-3" dir="ltr">
+              {[
+                { label: 'Continue', sub: lastRead ? (lastRead.type === 'parah' ? `Parah ${lastRead.id}` : `Surah ${lastRead.id}`) : 'Reading', Icon: BookOpen, action: () => lastRead ? handleReadText(lastRead.id, lastRead.type, false) : changeTab('surahs') },
+                { label: 'Tasbeeh', sub: 'Counter', Icon: RotateCw, action: () => changeTab('tasbeeh') },
+                { label: 'Qibla', sub: 'Direction', Icon: CompassIcon, action: () => changeTab('qibla') },
+                { label: 'Ramadan', sub: 'Sehri/Iftar', Icon: MoonStar, action: () => changeTab('ramadan') },
+              ].map(({ label, sub, Icon, action }) => (
+                <button key={label} onClick={action} aria-label={`${label} ${sub}`}
+                  className={`premium-card rounded-2xl border ${bgCard} ${borderColor} ${textColor} p-3 sm:p-4 flex flex-col items-center gap-1.5 cursor-pointer min-h-[84px] justify-center`}>
+                  <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-amber-500/25 to-emerald-500/15 border border-amber-500/30 flex items-center justify-center">
+                    <Icon className="w-5 h-5 text-amber-500" />
+                  </span>
+                  <span className="text-[11px] sm:text-xs font-bold leading-none">{label}</span>
+                  <span className={`text-[9px] sm:text-[10px] font-semibold ${textMuted} leading-none`}>{sub}</span>
+                </button>
+              ))}
+            </div>
+
             {/* FEATURES SECTION - 3 SHOWN, SEE ALL BUTTON */}
             <div className="space-y-4">
               <div className="flex items-center justify-between" dir="ltr">
@@ -3249,7 +3316,7 @@ export default function IslamicDashboard() {
                           else if (feat.id === 'about-app') setSelectedItem({ type: 'about-app' });
                           else changeTab(feat.id);
                         }}
-                        className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 text-center hover:border-amber-500/50 hover:bg-black/5 transition-all shadow-lg flex flex-col items-center justify-center gap-3 cursor-pointer min-h-[130px]`}
+                        className={`group rounded-2xl border ${bgCard} ${borderColor} ${textColor} backdrop-blur-xl p-4 sm:p-6 text-center premium-card hover:border-amber-500/60 transition-all shadow-lg flex flex-col items-center justify-center gap-3 cursor-pointer min-h-[130px]`}
                       >
                         <div className={`w-12 h-12 sm:w-14 sm:h-14 rounded-xl ${feat.color} border flex items-center justify-center shadow-inner group-hover:scale-110 transition-transform`}>
                           <Icon className="w-6 h-6" />
@@ -3355,12 +3422,11 @@ export default function IslamicDashboard() {
                                   } catch (error) {}
                                 } else {
                                   playAllahHuAkbarSound();
-                                  if ('Notification' in window && Notification.permission === 'granted') {
-                                    new Notification(`⏰ Alarm Set: ${prayer.name}`, {
-                                      body: `${prayer.name} ka alarm set ho gaya hai! App band hone par bhi bajega.`,
-                                      icon: '/favicon.ico'
-                                    });
-                                  }
+                                  showBrowserNotification(
+                                    `🕌 Quran App — Alarm Set`,
+                                    `${prayer.name} ka alarm set ho gaya hai (${formatTo12Hour(prayer.time)}). Browser khula ho to alarm bajega; mobile app mein band honay par bhi bajta hai.`,
+                                    `alarm_set_${prayer.name}`
+                                  );
                                 }
                               } else {
                                 // Re-schedule without this prayer
@@ -4171,21 +4237,7 @@ export default function IslamicDashboard() {
         )}
 
         {/* ALL SURAHS / MAKKI / MADANI / SAJJDA SECTIONS */}
-        {activeTab !== 'dashboard' &&
-          activeTab !== 'parahs' &&
-          activeTab !== 'translation' &&
-          activeTab !== 'names' &&
-          activeTab !== 'tasbeeh' &&
-          activeTab !== 'qibla' &&
-          activeTab !== 'ai-assistant' &&
-          activeTab !== 'healing' &&
-          activeTab !== 'namaz' &&
-          activeTab !== 'adhkar' &&
-          activeTab !== 'ramadan' &&
-          activeTab !== 'progress' &&
-          activeTab !== 'zakat' &&
-          activeTab !== 'bookmarks' &&
-          activeTab !== 'wazu' && (
+        {['surahs', 'makki', 'madani', 'sajjda'].includes(activeTab) && (
           <section className="py-6">
             <div className="flex justify-start mb-5" dir="ltr">
               <button
@@ -5255,7 +5307,7 @@ export default function IslamicDashboard() {
             aria-label={`${label} tab`}
             aria-current={activeTab === id ? 'page' : undefined}
             className={`flex flex-col items-center justify-center min-w-[56px] min-h-[48px] px-2 rounded-xl transition cursor-pointer ${
-              activeTab === id ? 'bg-amber-500 text-white font-bold shadow-lg' : `${textMuted}`
+              activeTab === id ? 'bg-gradient-to-b from-amber-400 to-amber-600 text-white font-bold shadow-lg shadow-amber-500/40 scale-105' : `${textMuted}`
             }`}
           >
             <Icon className="w-5 h-5" />
@@ -5658,7 +5710,7 @@ export default function IslamicDashboard() {
                   </div>
                 )}
 
-                {selectedItem.type === 'name' ? (
+                {(selectedItem.type === 'daily-ayat' || selectedItem.type === 'daily-hadith' || selectedItem.type === 'daily-quiz' || selectedItem.type === 'about-app') ? null : selectedItem.type === 'name' ? (
                   <div className="min-h-full flex items-center justify-center relative">
                     <motion.div
                       key={selectedItem.name.number}
